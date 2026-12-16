@@ -37,11 +37,38 @@ class Backtester:
         if rates is not None:
             return rates
 
-        rates = self._load_rates_from_deriv(symbol, date_from, date_to)
-        if rates is not None:
-            return rates
+        # MT5 es la fuente fiable (mismo bróker y datos locales). Deriv WS
+        # queda como último recurso: desde algunas redes devuelve HTTP 520 y
+        # antes abortaba el backtest en vez de caer a MT5.
+        try:
+            rates = self._fetch_rates_from_mt5(symbol, date_from, date_to)
+            if rates is not None:
+                return rates
+        except Exception as e:
+            self.log.warning(f"MT5 fetch failed: {e}")
 
-        return self._fetch_rates_from_mt5(symbol, date_from, date_to)
+        try:
+            rates = self._load_rates_from_deriv(symbol, date_from, date_to)
+            if rates is not None:
+                return rates
+        except Exception as e:
+            self.log.warning(f"Deriv fetch failed: {e}")
+
+        return None
+
+    def _save_rates_to_db(self, symbol: str, arr: np.ndarray,
+                          source: str) -> None:
+        try:
+            rows = [
+                (symbol, int(r["time"]), float(r["open"]), float(r["high"]),
+                 float(r["low"]), float(r["close"]), int(r["tick_volume"]),
+                 int(r["spread"]), int(r["real_volume"]), "M1")
+                for r in arr
+            ]
+            saved = self.storage.save_rates_batch(rows)
+            self.log.info(f"{source}: saved {saved} bars to local DB")
+        except Exception as e:
+            self.log.warning(f"{source}: failed to save to DB: {e}")
 
     def _load_rates_from_db(self, symbol: str, date_from: datetime,
                             date_to: datetime) -> Optional[np.ndarray]:
@@ -112,21 +139,15 @@ class Backtester:
                                date_to: datetime) -> Optional[np.ndarray]:
         df = DerivFetcher(self.storage)
         df.set_logger(lambda msg: self.log.info(f"Deriv: {msg}"))
-        arr = df.fetch_rates(symbol, date_from, date_to)
+        try:
+            arr = df.fetch_rates(symbol, date_from, date_to)
+        except Exception as e:
+            self.log.warning(f"Deriv: fetch failed ({e}); se usará otra fuente")
+            return None
         if arr is None:
             return None
         # Save fetched data to DB for future use
-        try:
-            rows = [
-                (symbol, int(r["time"]), float(r["open"]), float(r["high"]),
-                 float(r["low"]), float(r["close"]), int(r["tick_volume"]),
-                 int(r["spread"]), int(r["real_volume"]), "M1")
-                for r in arr
-            ]
-            saved = self.storage.save_rates_batch(rows)
-            self.log.info(f"Deriv: saved {saved} bars to local DB")
-        except Exception as e:
-            self.log.warning(f"Deriv: failed to save to DB: {e}")
+        self._save_rates_to_db(symbol, arr, "Deriv")
         self.log.info(f"Deriv: {len(arr)} bars for {symbol}")
         return arr
 
@@ -178,6 +199,7 @@ class Backtester:
         if earliest > date_from:
             self.log.warning(f"Data starts at {earliest}, requested from {date_from} "
                              f"(gap: {(earliest - date_from).days}d)")
+        self._save_rates_to_db(symbol, all_rates, "MT5")
         return all_rates
 
     def _compute_bars_hold(self, atr: float, entry_price: float) -> int:
