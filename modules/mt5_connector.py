@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import MetaTrader5 as mt5
 from typing import Optional
 from modules.logger import Logger
+from modules.execution_guards import filling_candidates, validate_stops
 
 class MT5Connector:
     def __init__(self, config):
@@ -162,17 +163,43 @@ class MT5Connector:
             names = [n for n in names if filter_text.lower() in n.lower()]
         return sorted(names)
 
+    def trading_enabled(self) -> tuple:
+        """True si el terminal y la cuenta permiten enviar órdenes ahora mismo."""
+        if not self.ensure_connection():
+            return False, "sin conexión con MT5"
+        terminal = mt5.terminal_info()
+        if terminal is None:
+            return False, f"terminal_info no disponible: {mt5.last_error()}"
+        if not terminal.trade_allowed:
+            return False, ("AutoTrading (Algo Trading) está desactivado en el "
+                           "terminal MT5; actívalo en la barra superior")
+        account = mt5.account_info()
+        if account is None:
+            return False, "account_info no disponible"
+        if not account.trade_allowed:
+            return False, f"la cuenta {account.login} tiene el trading deshabilitado"
+        if hasattr(account, "trade_expert") and not account.trade_expert:
+            return False, f"la cuenta {account.login} no permite trading experto"
+        return True, (f"cuenta {account.login} ({account.server}), "
+                      f"trade_allowed=True")
+
     def send_order(self, symbol: str, order_type: int, volume: float,
                    price: float, sl: float, tp: float,
                    comment: str = "RadarSignal") -> dict:
         deviation = self.cfg.get("execution.max_slippage", 10)
 
         info = mt5.symbol_info(symbol)
-        fill_modes = info.filling_mode if info else 0
-        if fill_modes & 2:  # IOC bit
-            filling = mt5.ORDER_FILLING_IOC
-        else:
-            filling = mt5.ORDER_FILLING_RETURN
+        if info is None:
+            self.log.error(f"symbol_info no disponible para {symbol}")
+            return {"retcode": -1, "error": f"symbol_info no disponible para {symbol}",
+                    "fatal": True}
+
+        direction = "BUY" if order_type == mt5.ORDER_TYPE_BUY else "SELL"
+        ok, reason = validate_stops(direction, price, sl, tp, info)
+        if not ok:
+            self.log.error(f"Stops rechazados en local para {symbol}: {reason}")
+            return {"retcode": mt5.TRADE_RETCODE_INVALID_STOPS,
+                    "error": f"Stops inválidos: {reason}", "fatal": True}
 
         request = {
             "action": mt5.TRADE_ACTION_DEAL,
@@ -186,21 +213,41 @@ class MT5Connector:
             "magic": 202505,
             "comment": comment,
             "type_time": mt5.ORDER_TIME_GTC,
-            "type_filling": filling,
+            "type_filling": None,
         }
-        result = mt5.order_send(request)
-        if result is None:
-            err = mt5.last_error()
-            self.log.error(f"Order send failed: {err}")
-            return {"retcode": -1, "error": str(err)}
-        if result.retcode != mt5.TRADE_RETCODE_DONE:
-            self.log.error(f"Order rejected: retcode={result.retcode}, comment={result.comment}")
+
+        # El símbolo solo acepta ciertos modos de filling; se prueban en orden
+        # de preferencia y se corta en cuanto uno es rechazado por otra causa.
+        last = None
+        for filling in filling_candidates(info):
+            request["type_filling"] = filling
+            result = mt5.order_send(request)
+            if result is None:
+                err = mt5.last_error()
+                self.log.error(f"Order send failed: {err}")
+                return {"retcode": -1, "error": str(err), "fatal": True}
+            if result.retcode == mt5.TRADE_RETCODE_DONE:
+                return {
+                    "retcode": result.retcode,
+                    "ticket": result.order,
+                    "volume": result.volume,
+                    "price": result.price,
+                    "comment": result.comment,
+                }
+            last = result
+            self.log.error(f"Order rejected: retcode={result.retcode}, "
+                           f"comment={result.comment} (filling={filling})")
+            if result.retcode != mt5.TRADE_RETCODE_INVALID_FILL:
+                break
+
         return {
-            "retcode": result.retcode,
-            "ticket": result.order,
-            "volume": result.volume,
-            "price": result.price,
-            "comment": result.comment,
+            "retcode": last.retcode,
+            "ticket": 0,
+            "volume": 0.0,
+            "price": 0.0,
+            "comment": last.comment,
+            "fatal": last.retcode in (mt5.TRADE_RETCODE_INVALID_FILL,
+                                      mt5.TRADE_RETCODE_INVALID_STOPS),
         }
 
     def disconnect(self):

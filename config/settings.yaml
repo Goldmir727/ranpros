@@ -200,12 +200,15 @@ notifications:
     enabled: true
     smtp_host: "smtp.gmail.com"
     smtp_port: 587
-    user: "jostigrivar10@gmail.com"     # sobrescrito por EMAIL_USER si existe
-    password: "fqkuhevptsyebocr"
-    from_addr: "jostigrivar10@gmail.com"
-    to_addrs: [gamesnation2023@gmail.com]
+    # Credenciales y destinatarios SOLO en .env:
+    # EMAIL_USER, EMAIL_PASSWORD, EMAIL_FROM, EMAIL_TO (separados por comas)
+    user: ""
+    password: ""
+    from_addr: ""
+    to_addrs: []
   telegram:
     enabled: false
+    # Credenciales SOLO en .env: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_IDS
     bot_token: ""
     chat_ids: []
 

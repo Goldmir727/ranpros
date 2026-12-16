@@ -59,12 +59,35 @@ class Config:
             raise ValueError("Variable de entorno MT5_PASSWORD no está definida")
         self._data["mt5"]["password"] = password_env
 
+        notif = self._data.setdefault("notifications", {})
+        email_cfg = notif.setdefault("email", {})
+        telegram_cfg = notif.setdefault("telegram", {})
+
         email_user = os.environ.get("EMAIL_USER", "")
         if email_user:
-            self._data.setdefault("notifications", {}).setdefault("email", {})["user"] = email_user
+            email_cfg["user"] = email_user
+
         email_pw = os.environ.get("EMAIL_PASSWORD", "")
         if email_pw:
-            self._data.setdefault("notifications", {}).setdefault("email", {})["password"] = email_pw
+            email_cfg["password"] = email_pw
+
+        email_from = os.environ.get("EMAIL_FROM", "")
+        if email_from:
+            email_cfg["from_addr"] = email_from
+        elif email_user and not email_cfg.get("from_addr"):
+            email_cfg["from_addr"] = email_user
+
+        email_to = os.environ.get("EMAIL_TO", "")
+        if email_to:
+            email_cfg["to_addrs"] = [a.strip() for a in email_to.split(",") if a.strip()]
+
+        tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+        if tg_token:
+            telegram_cfg["bot_token"] = tg_token
+
+        tg_chats = os.environ.get("TELEGRAM_CHAT_IDS", "")
+        if tg_chats:
+            telegram_cfg["chat_ids"] = [c.strip() for c in tg_chats.split(",") if c.strip()]
 
     def _validate(self):
         required = [
@@ -77,6 +100,19 @@ class Config:
         for path, msg in required:
             if not self.get(path):
                 raise ValueError(f"Configuración inválida: {msg}")
+
+        if self.get("notifications.email.enabled", False):
+            required_email = [
+                ("notifications.email.user",      "EMAIL_USER"),
+                ("notifications.email.password",  "EMAIL_PASSWORD"),
+                ("notifications.email.from_addr", "EMAIL_FROM"),
+                ("notifications.email.to_addrs",  "EMAIL_TO"),
+            ]
+            for path, env_name in required_email:
+                if not self.get(path):
+                    raise ValueError(
+                        f"Configuración inválida: {path} vacío; definir {env_name} en .env"
+                    )
 
         weights = self.get("probability.weights", {})
         if weights:

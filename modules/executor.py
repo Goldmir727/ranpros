@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Any, Optional
 import MetaTrader5 as mt5
 from modules.logger import Logger
+from modules.execution_guards import signal_expired
 
 
 class Executor:
@@ -57,6 +58,14 @@ class Executor:
         return volume
 
     def execute(self, signal: dict, volume: Optional[float] = None) -> dict:
+        # Una señal vencida no se envía: el precio y los stops ya no valen.
+        if signal_expired(signal):
+            self.storage.update_signal_status(signal["id"], "EXPIRED")
+            self.log.warning(f"Signal #{signal['id']} vencida "
+                             f"(expires_at={signal.get('expires_at')}); no se envía")
+            return {"success": False, "expired": True,
+                    "error": "Señal vencida: no se envía orden"}
+
         if not self.mt5.ensure_connection():
             return {"success": False, "error": "No MT5 connection"}
 
@@ -115,6 +124,14 @@ class Executor:
 
             self.log.warning(f"Order attempt {attempt+1}/{self._max_retries} "
                              f"failed: retcode={result.get('retcode')}")
+            if result.get("fatal"):
+                self.storage.update_signal_status(signal["id"], "REJECTED")
+                self.log.error(f"Order rejected sin reintento: "
+                               f"retcode={result.get('retcode')} "
+                               f"{result.get('error') or result.get('comment', '')}")
+                return {"success": False, "retcode": result.get("retcode"),
+                        "error": result.get("error")
+                        or f"Rejected: retcode={result.get('retcode')}"}
             if attempt < self._max_retries - 1:
                 time.sleep(self._retry_delay)
 
@@ -126,3 +143,7 @@ class Executor:
     def reject_signal(self, signal_id: int):
         self.storage.update_signal_status(signal_id, "REJECTED")
         self.log.info(f"Signal #{signal_id} rejected by user")
+
+    def expire_signal(self, signal_id: int):
+        self.storage.update_signal_status(signal_id, "EXPIRED")
+        self.log.info(f"Signal #{signal_id} expirada sin ejecutar")
