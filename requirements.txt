@@ -1,0 +1,7 @@
+MetaTrader5>=5.0
+numpy>=1.21
+PyYAML>=5.4
+scipy>=1.7
+requests>=2.26
+lightgbm>=4.0
+scikit-learn>=1.0
