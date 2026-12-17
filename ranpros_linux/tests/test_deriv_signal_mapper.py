@@ -165,6 +165,34 @@ class ConnectorCallTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await conn.resolve_account("t", "demo"), "DEMO1")
         self.assertEqual(await conn.resolve_account("t", "real"), "REAL1")
 
+    async def test_app_id_es_string_y_se_envia_en_cabecera(self):
+        import modules.deriv_connector as dc
+
+        default_conn = dc.DerivConnector()
+        self.assertIsInstance(default_conn.app_id, str)
+        self.assertEqual(default_conn.app_id, dc.DEFAULT_APP_ID)
+        self.assertNotEqual(default_conn.app_id, "1089")
+
+        captured: dict[str, object] = {}
+
+        def fake_get_json(url, headers):
+            captured["url"] = url
+            captured["headers"] = headers
+            return {"data": []}
+
+        original = dc._get_json
+        dc._get_json = fake_get_json  # type: ignore[assignment]
+        try:
+            conn = dc.DerivConnector(app_id="  miApp123  ")
+            await conn.get_accounts("tok-secreto")
+        finally:
+            dc._get_json = original  # type: ignore[assignment]
+
+        headers = captured["headers"]
+        self.assertEqual(conn.app_id, "miApp123")
+        self.assertEqual(headers["Deriv-App-ID"], "miApp123")  # type: ignore[index]
+        self.assertEqual(headers["Authorization"], "Bearer tok-secreto")  # type: ignore[index]
+
 
 if __name__ == "__main__":
     unittest.main()

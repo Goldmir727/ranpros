@@ -23,6 +23,9 @@ except ImportError:  # pragma: no cover - permitir importar sin websockets insta
 
 API_BASE = "https://api.derivws.com"
 WS_URL_PUBLIC = "wss://api.derivws.com/trading/v1/options/ws/public"
+# App pública del playground de developers.deriv.com; para PAT en API v1 el
+# Deriv-App-ID es un string alfanumérico (el antiguo 1089 devuelve 401).
+DEFAULT_APP_ID = "32hxfkzWYA2IiQoReM03s"
 
 
 def _post_json(url: str, headers: dict[str, str], timeout: float = 20.0) -> dict[str, Any]:
@@ -50,8 +53,8 @@ def _get_json(url: str, headers: dict[str, str], timeout: float = 20.0) -> dict[
 class DerivConnector:
     """Cliente WebSocket asíncrono para Deriv."""
 
-    def __init__(self, app_id: int = 1089, ws_url: str | None = None):
-        self.app_id = app_id
+    def __init__(self, app_id: str = DEFAULT_APP_ID, ws_url: str | None = None):
+        self.app_id = str(app_id).strip() or DEFAULT_APP_ID
         self.ws_url = ws_url or WS_URL_PUBLIC
         self.logger = logging.getLogger("deriv_connector")
         self._websocket: Optional[Any] = None

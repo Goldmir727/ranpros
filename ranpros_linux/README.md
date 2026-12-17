@@ -50,6 +50,10 @@ ranpros_linux/
 
 ## Notas
 
+- En API v1 con PAT, `Deriv-App-ID` es el App ID alfanumérico de tu app en
+  `developers.deriv.com` (por defecto el del playground oficial
+  `32hxfkzWYA2IiQoReM03s`); el antiguo `1089` devuelve
+  `HTTP 401: Invalid application`.
 - En la API v1 Boom/Crash solo ofrecen `ACCU`, `MULTUP`, `MULTDOWN`; CALL/PUT
   binario solo existe en índices de volatilidad.
 - SL/TP en servidor vía `limit_order` (USD) cuando el mínimo de Deriv lo

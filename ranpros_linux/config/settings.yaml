@@ -8,7 +8,7 @@ symbols:
     - "Crash 1000 Index"
 
 deriv:
-  app_id: 1089
+  app_id: "32hxfkzWYA2IiQoReM03s"
   ws_url: "wss://api.derivws.com/trading/v1/options/ws/public"
 
 execution:

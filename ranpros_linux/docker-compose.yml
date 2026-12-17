@@ -7,7 +7,7 @@ services:
     container_name: ranpros-deriv-radar
     restart: unless-stopped
     environment:
-      - DERIV_APP_ID=1089
+      - DERIV_APP_ID=32hxfkzWYA2IiQoReM03s
       - DERIV_WS_URL=wss://api.derivws.com/trading/v1/options/ws/public
       - DERIV_MULTIPLIER=100
       - MIN_PROBABILITY=0.29

@@ -37,7 +37,11 @@ sys.path.insert(0, str(ROOT))
 
 from modules.causal_model import CausalModel  # noqa: E402
 from modules.causal_signal_engine import candles_from_deriv, evaluate_symbol  # noqa: E402
-from modules.deriv_connector import DerivConnector, WS_URL_PUBLIC  # noqa: E402
+from modules.deriv_connector import (  # noqa: E402
+    DEFAULT_APP_ID,
+    DerivConnector,
+    WS_URL_PUBLIC,
+)
 from modules.deriv_executor import DerivExecutor  # noqa: E402
 from modules.deriv_signal_mapper import SignalMapper, contract_to_log_line  # noqa: E402
 
@@ -245,7 +249,7 @@ async def scan_once(
 async def main() -> None:
     logger.info("Iniciando RanProS Linux / Deriv...")
 
-    app_id = _env_int("DERIV_APP_ID", 1089)
+    app_id = os.getenv("DERIV_APP_ID", DEFAULT_APP_ID).strip() or DEFAULT_APP_ID
     ws_url = os.getenv("DERIV_WS_URL", WS_URL_PUBLIC)
     execute_enabled = _env_bool("EXECUTE_ENABLED", False)
     account_id = os.getenv("DERIV_ACCOUNT_ID", "").strip() or None
@@ -304,6 +308,7 @@ async def main() -> None:
 
     # Si hay token pero no account_id, se autodescubre la cuenta demo/real.
     if token and not account_id:
+        logger.info("Autodescubriendo cuenta Deriv con Deriv-App-ID=%s", app_id)
         account_id = await connector.resolve_account(token, environment)
         if account_id:
             logger.info("Cuenta %s autodetectada: %s", environment, account_id)

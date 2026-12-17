@@ -61,7 +61,7 @@ En la UI de Coolify, en el servicio creado, agrega estas variables (reemplaza lo
 
 | Variable | Valor ejemplo | Descripción |
 |---|---|---|
-| `DERIV_APP_ID` | `1089` | App ID de Deriv |
+| `DERIV_APP_ID` | `32hxfkzWYA2IiQoReM03s` | App ID alfanumérico de developers.deriv.com para PAT (no usar `1089`: da `401 Invalid application`) |
 | `DERIV_WS_URL` | `wss://api.derivws.com/trading/v1/options/ws/public` | URL del WebSocket público |
 | `DERIV_ACCOUNT_ID` | (vacío) | Cuenta demo/real para conectar vía OTP |
 | `DERIV_TOKEN` | (vacío) | Personal Access Token (secreto, solo en Coolify) |
@@ -88,10 +88,15 @@ En la UI de Coolify, en el servicio creado, agrega estas variables (reemplaza lo
 Sin `DERIV_TOKEN` el contenedor usa el WebSocket **público** (solo datos, sin
 capacidad de comprar/vender). Para conectar la cuenta demo:
 
-1. En Deriv, genera un **Personal Access Token (PAT)** con permisos de lectura
-   y trading (cuenta demo).
+1. En Deriv, genera un **Personal Access Token (PAT)** con permiso **Operaciones**
+   (scope `trade`; no hacen falta Gestión de cuentas, Perspectivas de aplicación
+   ni Pagos).
 2. En Coolify → servicio → **Environment Variables**, agrega:
    - `DERIV_TOKEN` = tu PAT (secreto; no lo pongas en el repo)
+   - `DERIV_APP_ID` = el App ID alfanumérico de tu aplicación en
+     `developers.deriv.com` (por defecto `32hxfkzWYA2IiQoReM03s`, el del
+     playground oficial). Debe ser un string; el antiguo `1089` devuelve
+     `HTTP 401: Invalid application`.
    - `DERIV_ENVIRONMENT` = `demo`
    - `DERIV_ACCOUNT_ID` = opcional; si lo dejas vacío el contenedor lo
      autodescubre con `GET /trading/v1/options/accounts`.

@@ -16,7 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Variables de entorno por defecto (sobrescribibles en Coolify)
-ENV DERIV_APP_ID=1089
+ENV DERIV_APP_ID=32hxfkzWYA2IiQoReM03s
 ENV DERIV_WS_URL=wss://api.derivws.com/trading/v1/options/ws/public
 ENV DERIV_MULTIPLIER=100
 ENV MIN_PROBABILITY=0.29
