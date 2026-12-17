@@ -211,6 +211,30 @@ class DerivExecutor:
         # Deriv v1 permite vender a mercado con price=0 ("sell at market").
         sell_result = await self.connector.sell(contract_id, 0.0)
         if sell_result is None:
+            # El sell falló. Puede ser un error temporal o que el contrato ya
+            # esté cerrado en Deriv (p. ej. ContractNotFound por expiración o
+            # stop alcanzado en el servidor). Consultamos el estado real para
+            # decidir si limpiamos localmente o reportamos fallo.
+            try:
+                status = await self.connector.contract_status(contract_id)
+            except Exception:  # noqa: BLE001
+                status = None
+            if status is None or str(status.get("status", "")).lower() != "open":
+                # Ya no está abierto en Deriv: cerrar localmente para evitar
+                # reintentos infinitos en el monitor de stop.
+                info["status"] = "closed"
+                info["closed_at"] = datetime.now(timezone.utc).isoformat()
+                info["close_error"] = "sell rejected; contract not open in Deriv"
+                self._active_contracts.pop(contract_id, None)
+                self.logger.info(
+                    "Contrato Deriv ya no está abierto en servidor; cerrado localmente: id=%s",
+                    contract_id,
+                )
+                return {
+                    "success": True,
+                    "contract_id": contract_id,
+                    "closed_by_server": True,
+                }
             return {"success": False, "error": "sell rejected"}
 
         info["status"] = "closed"
