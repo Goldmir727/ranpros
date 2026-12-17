@@ -39,6 +39,61 @@ class DerivExecutor:
     async def ensure_connected(self) -> bool:
         return await self.connector.connect()
 
+    async def validate_server_limits(self, contract: DerivContract) -> dict[str, Any]:
+        """Valida si stop_loss/take_profit cumplen los mínimos de Deriv sin enviar orden.
+
+        Devuelve un dict con:
+        - ok: bool, True si cumple ambos mínimos (o no aplica limit_order).
+        - sl_min, tp_min: mínimos reportados por Deriv (0.0 si no aplica).
+        - sl_amount, tp_amount: valores del contrato.
+        - detail: texto legible con el resultado.
+        """
+        result: dict[str, Any] = {
+            "ok": True,
+            "sl_min": 0.0,
+            "tp_min": 0.0,
+            "sl_amount": float(contract.stop_loss_amount),
+            "tp_amount": float(contract.take_profit_amount),
+            "detail": "",
+        }
+        request = contract.to_api_dict()
+        if "limit_order" not in request:
+            result["detail"] = "sin limit_order; validación no aplicable"
+            return result
+
+        base_request = {k: v for k, v in request.items() if k != "limit_order"}
+        try:
+            base_proposal = await self.connector.proposal(base_request)
+        except Exception as exc:  # noqa: BLE001
+            result["ok"] = False
+            result["detail"] = f"no se pudo validar (proposal falló: {exc})"
+            return result
+
+        if base_proposal is None:
+            result["ok"] = False
+            result["detail"] = "proposal rechazada por Deriv"
+            return result
+
+        validation = base_proposal.get("validation_params") or {}
+        sl_min = float((validation.get("stop_loss") or {}).get("min", 0.0) or 0.0)
+        tp_min = float((validation.get("take_profit") or {}).get("min", 0.0) or 0.0)
+        result["sl_min"] = sl_min
+        result["tp_min"] = tp_min
+
+        sl_ok = contract.stop_loss_amount >= sl_min
+        tp_ok = contract.take_profit_amount >= tp_min
+        result["ok"] = bool(sl_ok and tp_ok)
+
+        if not result["ok"]:
+            result["detail"] = (
+                f"server stop/target below Deriv minimum: "
+                f"stop_loss={contract.stop_loss_amount} (min {sl_min}), "
+                f"take_profit={contract.take_profit_amount} (min {tp_min})"
+            )
+        else:
+            result["detail"] = "límites de servidor dentro del mínimo de Deriv"
+        return result
+
     async def execute(self, contract: DerivContract) -> dict[str, Any]:
         """Abre un contrato en Deriv (serializado con otras ejecuciones)."""
         async with self._exec_lock:

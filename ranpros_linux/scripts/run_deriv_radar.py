@@ -326,6 +326,34 @@ async def scan_once(
                 if not result.get("success"):
                     continue
             elif manual_execution_enabled and state is not None:
+                # Filtrado previo: no encolar como pendiente si Deriv rechazaría
+                # el stop/target por estar por debajo del mínimo del servidor.
+                try:
+                    limits = await executor.validate_server_limits(contract)
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning(
+                        "%s: no se pudieron validar límites de servidor: %s",
+                        symbol, exc,
+                    )
+                    limits = {"ok": True}
+
+                if not limits.get("ok", True):
+                    detail = str(limits.get("detail") or "stop/target por debajo del mínimo de Deriv")
+                    reasons["server_sl_below_minimum"] = (
+                        reasons.get("server_sl_below_minimum", 0) + 1
+                    )
+                    if state is not None:
+                        state.add_signal(_make_signal_record(
+                            signal, contract, deriv_symbol,
+                            status="rejected", detail=detail,
+                        ))
+                    logger.warning(
+                        "%s: señal rechazada antes de encolar (SL/TP bajo mínimo Deriv): %s",
+                        symbol, detail,
+                    )
+                    last_signal_by_symbol[symbol] = now
+                    continue
+
                 expires_at_ts = now + max(1, int(confirm_ttl_seconds))
                 queued = state.add_signal(_make_signal_record(
                     signal, contract, deriv_symbol,
