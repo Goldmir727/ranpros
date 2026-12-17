@@ -154,6 +154,7 @@ async def scan_once(
     evaluated = 0
     signals = 0
     max_prob = 0.0
+    reasons: dict[str, int] = {}
 
     for entry in symbols:
         symbol = entry["symbol"]
@@ -195,9 +196,11 @@ async def scan_once(
 
             signal = diagnostics.get("signal")
             if signal is None:
+                reason = str(diagnostics.get("reason") or "unknown")
+                reasons[reason] = reasons.get(reason, 0) + 1
                 logger.debug(
                     "%s (%s) sin señal: %s prob=%s",
-                    symbol, deriv_symbol, diagnostics.get("reason"), prob,
+                    symbol, deriv_symbol, reason, prob,
                 )
                 continue
 
@@ -239,11 +242,17 @@ async def scan_once(
         except Exception as exc:  # noqa: BLE001
             logger.exception("Error evaluando %s: %s", symbol, exc)
 
+    reason_text = ", ".join(f"{k}={v}" for k, v in sorted(reasons.items())) or "ninguno"
     logger.info(
-        "Escaneo M1: %d símbolos evaluados, %d señales, prob_max=%s",
-        evaluated, signals, f"{max_prob:.1%}" if evaluated else "n/a",
+        "Escaneo M1: %d símbolos evaluados, %d señales, prob_max=%s, motivos=[%s]",
+        evaluated, signals, f"{max_prob:.1%}" if evaluated else "n/a", reason_text,
     )
-    return {"evaluated": evaluated, "signals": signals, "max_probability": max_prob}
+    return {
+        "evaluated": evaluated,
+        "signals": signals,
+        "max_probability": max_prob,
+        "reasons": reasons,
+    }
 
 
 async def main() -> None:

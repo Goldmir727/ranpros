@@ -133,6 +133,28 @@ class CandleAndSignalTests(unittest.TestCase):
         )
         self.assertIsNone(d["signal"])
         self.assertEqual(d["reason"], "below_threshold")
+        self.assertAlmostEqual(d["probability"], 0.28)
+
+    def test_evaluate_symbol_velas_sin_mecha_reporta_prob_y_sl_invalido(self):
+        start = (1797504000 // 900) * 900
+        # Velas alcistas monotonas (open=low, close=high): como las velas
+        # Crash/Boom de Deriv, sin mecha opuesta => risk_dist_atr = 0.
+        candles = []
+        for i in range(320):
+            o = 100.0 + i * 0.05
+            c = o + 0.8
+            candles.append({
+                "time": start + i * 60,
+                "open": o, "high": c, "low": o, "close": c,
+            })
+        now = candles[-1]["time"] + 60 + 5
+        d = evaluate_symbol(
+            candles, "Crash 500 Index", _StubModel(0.55), 0.20,
+            entry=120.0, now=now,
+        )
+        self.assertIsNone(d["signal"])
+        self.assertEqual(d["reason"], "invalid_sl_distance")
+        self.assertEqual(d["probability"], 0.55)
 
     def test_evaluate_symbol_rejects_stale_bar(self):
         candles = _synth_candles()

@@ -114,17 +114,19 @@ def evaluate_symbol(
         diagnostics["reason"] = "body_below_threshold"
         return diagnostics
 
-    atr = float(latest["atr"])
-    sl_distance = float(latest["risk_dist_atr"]) * atr
-    if not math.isfinite(sl_distance) or sl_distance <= 0:
-        diagnostics["reason"] = "invalid_sl_distance"
-        return diagnostics
-
+    # Se predice siempre tras el filtro de cuerpo (aunque el SL resulte
+    # invalido) para que los logs muestren la probabilidad real del modelo.
     prob = float(model.predict_probability(latest["features"]))
     diagnostics["probability"] = prob
     threshold = float(getattr(model, "threshold", 0.29))
     if prob < threshold:
         diagnostics["reason"] = "below_threshold"
+        return diagnostics
+
+    atr = float(latest["atr"])
+    sl_distance = float(latest["risk_dist_atr"]) * atr
+    if not math.isfinite(sl_distance) or sl_distance <= 0:
+        diagnostics["reason"] = "invalid_sl_distance"
         return diagnostics
 
     price = float(entry) if entry is not None else _entry_from_tick(tick, direction)
