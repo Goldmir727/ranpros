@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>RanProS Radar · Panel</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div id="login-view" class="login-shell">
+    <form id="login-form" class="login-panel" autocomplete="on">
+      <div class="brand-lockup">
+        <span class="radar-mark" aria-hidden="true"></span>
+        <div>
+          <div class="brand-name">RanProS</div>
+          <div class="brand-sub">Radar causal M1 · Deriv</div>
+        </div>
+      </div>
+      <h1>Acceso al panel</h1>
+      <p class="lede">Las credenciales de Deriv permanecen en el servidor. Este acceso solo protege el panel de control.</p>
+      <label class="field">
+        <span>Usuario</span>
+        <input id="login-user" name="username" type="text" autocomplete="username" required>
+      </label>
+      <label class="field">
+        <span>Contraseña</span>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <p id="login-error" class="form-error" role="alert" hidden></p>
+      <button id="login-submit" class="btn btn-primary btn-wide" type="submit">Entrar al panel</button>
+    </form>
+  </div>
+
+  <div id="app-view" class="app-shell" hidden>
+    <header class="topbar">
+      <div class="brand-lockup">
+        <span class="radar-mark" aria-hidden="true"></span>
+        <div>
+          <div class="brand-name">RanProS</div>
+          <div class="brand-sub">Radar causal M1 · Deriv</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div id="connection-pill" class="pill pill-muted">Conectando…</div>
+        <div class="balance-box">
+          <span class="balance-label">Saldo</span>
+          <span id="balance-value" class="balance-value">—</span>
+        </div>
+        <button id="logout-btn" class="btn btn-ghost" type="button">Salir</button>
+      </div>
+    </header>
+
+    <section class="status-strip" aria-label="Estado del radar">
+      <div class="strip-item">
+        <span class="strip-label">Modo</span>
+        <span id="mode-value" class="strip-value">—</span>
+      </div>
+      <div class="strip-item">
+        <span class="strip-label">Próximo escaneo</span>
+        <span id="next-scan" class="strip-value mono">—</span>
+      </div>
+      <div class="strip-item">
+        <span class="strip-label">Cuenta</span>
+        <span id="account-value" class="strip-value mono">—</span>
+      </div>
+      <div class="strip-item strip-model">
+        <span class="strip-label">Modelo</span>
+        <span id="model-value" class="strip-value mono">—</span>
+      </div>
+    </section>
+
+    <main class="layout">
+      <div class="column-main">
+        <section class="panel pending-panel" aria-labelledby="pending-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="pending-title">Señales pendientes</h2>
+              <p class="panel-sub">Cada orden demo requiere tu confirmación explícita y caduca en pocos minutos.</p>
+            </div>
+            <span id="pending-badge" class="count-badge">0</span>
+          </div>
+          <div id="manual-disabled-note" class="notice" hidden></div>
+          <div id="pending-list" class="pending-list"></div>
+          <div id="pending-empty" class="empty-state">
+            <span class="empty-pulse" aria-hidden="true"></span>
+            <div>
+              <strong>Sin señales pendientes</strong>
+              <p>El radar evaluará la próxima vela M1 cerrada y aparecerá aquí cualquier señal que supere el umbral validado.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="history-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="history-title">Historial de señales</h2>
+              <p class="panel-sub">Últimas decisiones del radar y resultado de las confirmaciones.</p>
+            </div>
+            <button id="refresh-btn" class="btn btn-ghost btn-small" type="button">Actualizar</button>
+          </div>
+          <div class="table-wrap">
+            <table class="signals-table">
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th>Símbolo</th>
+                  <th>Dirección</th>
+                  <th>Prob.</th>
+                  <th>Contrato</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="history-body"></tbody>
+            </table>
+            <p id="history-empty" class="table-empty">Todavía no hay señales registradas en esta sesión.</p>
+          </div>
+        </section>
+      </div>
+
+      <aside class="column-side">
+        <section class="panel scan-panel" aria-labelledby="scan-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="scan-title">Último escaneo</h2>
+              <p id="scan-time" class="panel-sub">Sin datos todavía.</p>
+            </div>
+          </div>
+          <div class="scan-metrics">
+            <div class="metric">
+              <span class="metric-label">Evaluados</span>
+              <span id="scan-evaluated" class="metric-value mono">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Señales</span>
+              <span id="scan-signals" class="metric-value mono">—</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Prob. máx.</span>
+              <span id="scan-prob" class="metric-value mono">—</span>
+            </div>
+          </div>
+          <div id="symbols-list" class="symbols-list"></div>
+          <div id="reasons-line" class="reasons-line"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="account-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="account-title">Cuenta y configuración</h2>
+              <p class="panel-sub">Parámetros activos del proceso en el VPS.</p>
+            </div>
+          </div>
+          <dl class="config-list" id="config-list"></dl>
+        </section>
+
+        <section class="panel" aria-labelledby="contracts-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="contracts-title">Contratos abiertos</h2>
+              <p class="panel-sub">Posiciones demo activas y su estado.</p>
+            </div>
+            <span id="contracts-badge" class="count-badge count-badge-quiet">0</span>
+          </div>
+          <div id="contracts-list" class="contracts-list"></div>
+          <p id="contracts-empty" class="muted-note">No hay contratos abiertos.</p>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>RanProS Radar · sesión local del panel</span>
+      <span id="last-update" class="mono">—</span>
+    </footer>
+  </div>
+
+  <div id="confirm-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+    <div class="modal-backdrop" data-close-modal="1"></div>
+    <div class="modal-card">
+      <div class="panel-head">
+        <div>
+          <h2 id="confirm-title">Confirmar orden demo</h2>
+          <p class="panel-sub">Revisa el contrato antes de enviarlo a Deriv.</p>
+        </div>
+        <button class="btn btn-ghost btn-small" type="button" data-close-modal="1" aria-label="Cerrar">Cerrar</button>
+      </div>
+      <div id="confirm-summary" class="confirm-summary"></div>
+      <div id="confirm-warning" class="notice notice-warn"></div>
+      <div id="confirm-error" class="form-error" role="alert" hidden></div>
+      <div class="modal-actions">
+        <button id="confirm-cancel" class="btn btn-ghost" type="button" data-close-modal="1">Cancelar</button>
+        <button id="confirm-send" class="btn btn-confirm" type="button">Confirmar y enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

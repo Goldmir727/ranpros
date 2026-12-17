@@ -83,6 +83,15 @@ En la UI de Coolify, en el servicio creado, agrega estas variables (reemplaza lo
 | `EXECUTE_ENABLED` | `false` | `false` = solo calcula y registra; no envía órdenes |
 | `RECONNECT_SECONDS` | `30` | Espera entre reintentos de conexión a Deriv |
 | `LOG_LEVEL` | `INFO` | Nivel de logs |
+| `DASHBOARD_ENABLED` | `true` | Sirve el panel web en el puerto interno `8080` |
+| `DASHBOARD_HOST` | `0.0.0.0` | Interfaz de escucha dentro del contenedor |
+| `DASHBOARD_PORT` | `8080` | Puerto interno del panel (Coolify lo mapea al dominio) |
+| `DASHBOARD_USER` | `admin` | Usuario de acceso al panel |
+| `DASHBOARD_PASSWORD` | (secreto) | **Obligatoria** para que el panel arranque; sin ella el radar sigue sin panel |
+| `DASHBOARD_MANUAL_EXECUTION` | `false` | `true` = muestra botones para confirmar/rechazar señales; por defecto `false` |
+| `DASHBOARD_ALLOW_REAL` | `false` | `false` = el panel bloquea cualquier orden en cuenta real |
+| `SIGNAL_CONFIRM_TTL_SECONDS` | `120` | Caducidad de una señal pendiente de confirmación |
+| `DASHBOARD_COOKIE_SECURE` | `false` | Fuerza cookie `Secure`; con proxy HTTPS de Coolify se detecta por `X-Forwarded-Proto` |
 
 ### Conectar una cuenta demo (para cotizar/operar con la cuenta)
 
@@ -112,10 +121,61 @@ El OTP dura 120 s y es de un solo uso; si falla, se reintenta cada
 
 Configura en Coolify (no en `.env`):
 - `DERIV_TOKEN`
+- `DASHBOARD_PASSWORD`
 - `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM`, `EMAIL_TO`
 - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_IDS`
 
 Coolify las maneja de forma segura y no las expone en el código.
+
+### Dashboard web con confirmación manual (opcional)
+
+El mismo contenedor sirve un panel web (HTTP de la stdlib de Python, sin
+dependencias nuevas) en el puerto interno **8080**:
+
+1. En Coolify → servicio → **Environment Variables**, añade:
+   - `DASHBOARD_PASSWORD` = contraseña larga y única (si falta, el panel no
+     arranca y el radar sigue funcionando en modo seguro).
+   - `DASHBOARD_USER` = usuario (por defecto `admin`).
+   - `DASHBOARD_MANUAL_EXECUTION=true` para habilitar los botones de
+     confirmar/rechazar señales demo. Con `false` (por defecto) el panel es
+     solo de lectura: las señales se guardan como `safe_mode`.
+   - `DERIV_ENVIRONMENT=demo` y `DASHBOARD_ALLOW_REAL=false` (no cambiar salvo
+     decisión explícita).
+   - `EXECUTE_ENABLED=false` (el auto-trade no es necesario para la
+     confirmación manual).
+   - Opcional: `SIGNAL_CONFIRM_TTL_SECONDS=120` (caducidad de la señal
+     pendiente) y `DASHBOARD_COOKIE_SECURE=true` si siempre sirves por HTTPS.
+2. En Coolify → servicio → **Domains** (o **General → Domains**), añade tu
+   dominio/subdominio (por ejemplo `https://radar.tudominio.com`) apuntando
+   al puerto **8080**. Si usas Docker Compose con `expose`, selecciona el
+   puerto `8080`; si Coolify no detecta el puerto, añade en
+   `docker-compose.yml` `ports: ["127.0.0.1:8080:8080"]` o usa el despliegue
+   por Dockerfile (que ya declara `EXPOSE 8080`).
+3. Haz **Redeploy**. En los logs verás
+   `Dashboard web activo en http://0.0.0.0:8080 (usuario=admin, ejecución manual=ON|OFF)`.
+   Si falta `DASHBOARD_PASSWORD` verás `DASHBOARD_PASSWORD no configurada:
+   dashboard deshabilitado`.
+4. Abre el dominio, inicia sesión y revisa estado, último escaneo, señales e
+   historial. Con `DASHBOARD_MANUAL_EXECUTION=true`, cada señal pendiente se
+   puede **Rechazar** o **Revisar y confirmar**: el modal muestra el contrato
+   (stake, entrada, SL, TP, pérdida estimada, SL/TP del servidor) y solo al
+   pulsar **Confirmar y enviar** se envía la orden a Deriv.
+5. El panel también expone `GET /healthz` (sin autenticación) para healthchecks.
+
+Notas de seguridad del panel:
+- Login con `DASHBOARD_USER` / `DASHBOARD_PASSWORD`; cookie de sesión
+  `HttpOnly` + `SameSite=Strict` (8 h), límite de 8 intentos de login por
+  minuto y por IP.
+- Las mutaciones (`confirm`/`reject`) exigen la cabecera
+  `X-Requested-With: ranpros-dashboard`; CSP sin scripts/estilos inline.
+- Cada señal pendiente se reclama de forma atómica y solo puede ejecutarse
+  una vez; caduca a los `SIGNAL_CONFIRM_TTL_SECONDS`.
+- Se respeta `MAX_OPEN_CONTRACTS`; si Deriv rechaza la orden (por ejemplo SL
+  por debajo del mínimo), la señal queda como **Fallida** con el motivo
+  visible en el panel.
+- Las credenciales de Deriv nunca llegan al navegador; el panel no permite
+  cambiar configuración ni activar auto-trade.
+- La cuenta real queda bloqueada salvo `DASHBOARD_ALLOW_REAL=true`.
 
 ## Paso 4: Desplegar
 
@@ -161,10 +221,13 @@ Host (Ubuntu + Coolify)
     ├── SignalEngine (velas M1 -> features -> señal)
     ├── SignalMapper (señal -> contrato Deriv)
     ├── DerivConnector (WebSocket API Options v1)
-    └── Executor (compra contratos, SL/TP servidor + monitor local)
+    ├── Executor (compra contratos, SL/TP servidor + monitor local)
+    └── DashboardServer HTTP :8080 (login + panel + confirmación manual)
 ```
 
-El contenedor no expone puertos. Se conecta saliente a Deriv por WebSocket.
+El contenedor conecta saliente a Deriv por WebSocket y expone el puerto interno
+`8080` solo para el proxy de Coolify (el `docker-compose.yml` usa `expose`, no
+publica el puerto en el host).
 
 ## Notas de seguridad
 

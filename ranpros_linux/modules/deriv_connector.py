@@ -59,6 +59,7 @@ class DerivConnector:
         self.logger = logging.getLogger("deriv_connector")
         self._websocket: Optional[Any] = None
         self._req_seq = 0
+        self._call_lock = asyncio.Lock()
         self.account_id: Optional[str] = None
         self.environment: Optional[str] = None
 
@@ -173,27 +174,33 @@ class DerivConnector:
         timeout: float = 15.0,
         expect_msg_type: str | None = None,
     ) -> dict[str, Any]:
-        """Envía una petición y espera su respuesta (ignora streams no relacionados)."""
-        if self._websocket is None:
-            raise RuntimeError("WebSocket no conectado")
-        self._req_seq += 1
-        rid = self._req_seq
-        payload = dict(request)
-        payload["req_id"] = rid
-        await self._websocket.send(json.dumps(payload))
+        """Envía una petición y espera su respuesta (ignora streams no relacionados).
 
-        loop = asyncio.get_running_loop()
-        deadline = loop.time() + timeout
-        while True:
-            remaining = deadline - loop.time()
-            if remaining <= 0:
-                raise asyncio.TimeoutError()
-            raw = await asyncio.wait_for(self._websocket.recv(), timeout=remaining)
-            data = json.loads(raw)
-            if data.get("req_id") == rid:
-                return data
-            if expect_msg_type and data.get("msg_type") == expect_msg_type and data.get("req_id") is None:
-                return data
+        Serializa las llamadas sobre el WebSocket: el radar, el monitor de
+        stops y la confirmación manual del dashboard comparten la conexión y
+        no deben competir por `recv()`.
+        """
+        async with self._call_lock:
+            if self._websocket is None:
+                raise RuntimeError("WebSocket no conectado")
+            self._req_seq += 1
+            rid = self._req_seq
+            payload = dict(request)
+            payload["req_id"] = rid
+            await self._websocket.send(json.dumps(payload))
+
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + timeout
+            while True:
+                remaining = deadline - loop.time()
+                if remaining <= 0:
+                    raise asyncio.TimeoutError()
+                raw = await asyncio.wait_for(self._websocket.recv(), timeout=remaining)
+                data = json.loads(raw)
+                if data.get("req_id") == rid:
+                    return data
+                if expect_msg_type and data.get("msg_type") == expect_msg_type and data.get("req_id") is None:
+                    return data
 
     # ------------------------------------------------------------------ mercado
     async def get_tick(self, symbol: str) -> Optional[dict[str, Any]]:

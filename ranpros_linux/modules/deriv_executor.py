@@ -34,11 +34,17 @@ class DerivExecutor:
         self.logger = logging.getLogger("deriv_executor")
         self._active_contracts: dict[str, dict[str, Any]] = {}
         self._stop_monitor_task: Optional[asyncio.Task[None]] = None
+        self._exec_lock = asyncio.Lock()
 
     async def ensure_connected(self) -> bool:
         return await self.connector.connect()
 
     async def execute(self, contract: DerivContract) -> dict[str, Any]:
+        """Abre un contrato en Deriv (serializado con otras ejecuciones)."""
+        async with self._exec_lock:
+            return await self._execute_unlocked(contract)
+
+    async def _execute_unlocked(self, contract: DerivContract) -> dict[str, Any]:
         """Abre un contrato en Deriv.
 
         Flujo:
@@ -139,6 +145,10 @@ class DerivExecutor:
 
     async def close_contract(self, contract_id: str) -> dict[str, Any]:
         """Cierra (vende) un contrato Deriv antes de expiración."""
+        async with self._exec_lock:
+            return await self._close_unlocked(contract_id)
+
+    async def _close_unlocked(self, contract_id: str) -> dict[str, Any]:
         info = self._active_contracts.get(contract_id)
         if info is None:
             return {"success": False, "error": "contract not found"}

@@ -19,13 +19,42 @@ ranpros_linux/
 │   ├── causal_signal_engine.py   # Velas Deriv -> features -> señal BUY/SELL
 │   ├── deriv_signal_mapper.py    # Señal modelo -> contrato Deriv (MULTUP/DOWN)
 │   ├── deriv_connector.py        # WebSocket Deriv API Options v1
-│   └── deriv_executor.py         # Ejecución + SL/TP servidor y monitor local
+│   ├── deriv_executor.py         # Ejecución + SL/TP servidor y monitor local
+│   ├── radar_state.py            # Estado en memoria compartido radar <-> panel
+│   ├── manual_execution.py       # Confirmación/rechazo manual de señales
+│   └── web_dashboard.py          # Servidor HTTP del panel (stdlib)
+├── web/
+│   ├── index.html                # SPA del panel (login, señales, historial)
+│   ├── styles.css                # Estética consola de radar (sin recursos externos)
+│   ├── app.js                    # Polling 2s, modal de confirmación, DOM seguro
+│   └── favicon.svg
 ├── scripts/
-│   ├── run_deriv_radar.py        # Punto de entrada (radar M1 en bucle)
+│   ├── run_deriv_radar.py        # Punto de entrada (radar M1 en bucle + panel)
 │   └── test_deriv_connector.py   # Prueba viva contra el WS público
 ├── tests/
 └── requirements.txt
 ```
+
+## Dashboard web (confirmación manual)
+
+El radar arranca un panel web en el puerto `8080` si existe
+`DASHBOARD_PASSWORD`. Sin esa variable el radar sigue funcionando sin panel.
+
+- `DASHBOARD_MANUAL_EXECUTION=false` (por defecto): panel de solo lectura; las
+  señales se registran como `safe_mode`.
+- `DASHBOARD_MANUAL_EXECUTION=true`: cada señal que supera el umbral queda
+  **pendiente** durante `SIGNAL_CONFIRM_TTL_SECONDS` (120 s por defecto). Desde
+  el panel se puede **Rechazar** o **Revisar y confirmar** (modal con stake,
+  entrada, SL, TP, pérdida estimada y SL/TP del servidor). Solo al confirmar se
+  envía la orden a Deriv.
+- La cuenta real está bloqueada por defecto (`DASHBOARD_ALLOW_REAL=false`).
+- Se respeta `MAX_OPEN_CONTRACTS`; doble confirmación y señales caducadas se
+  rechazan; los errores de Deriv se muestran como señales **Fallidas**.
+- Variables: `DASHBOARD_ENABLED`, `DASHBOARD_HOST`, `DASHBOARD_PORT`,
+  `DASHBOARD_USER`, `DASHBOARD_PASSWORD`, `DASHBOARD_MANUAL_EXECUTION`,
+  `DASHBOARD_ALLOW_REAL`, `SIGNAL_CONFIRM_TTL_SECONDS`,
+  `DASHBOARD_COOKIE_SECURE`. Ver `README_COOLIFY.md` para exponerlo con
+  dominio en Coolify.
 
 ## Modelo
 

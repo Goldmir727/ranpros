@@ -29,6 +29,8 @@ import logging
 import os
 import sys
 import time
+from dataclasses import asdict
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -43,7 +45,14 @@ from modules.deriv_connector import (  # noqa: E402
     WS_URL_PUBLIC,
 )
 from modules.deriv_executor import DerivExecutor  # noqa: E402
-from modules.deriv_signal_mapper import SignalMapper, contract_to_log_line  # noqa: E402
+from modules.deriv_signal_mapper import (  # noqa: E402
+    SignalMapper,
+    contract_to_log_line,
+    estimated_loss_at_stop,
+)
+from modules.manual_execution import ManualExecutionManager  # noqa: E402
+from modules.radar_state import RadarState  # noqa: E402
+from modules.web_dashboard import DashboardServer  # noqa: E402
 
 
 logging.basicConfig(
@@ -100,6 +109,49 @@ def _seconds_until_next_scan(offset_seconds: int = 5) -> float:
     return max(1.0, 60.0 - (now % 60.0) + offset_seconds)
 
 
+def _utc_iso(ts: float | None = None) -> str:
+    return datetime.fromtimestamp(time.time() if ts is None else float(ts), tz=timezone.utc).isoformat()
+
+
+def _make_signal_record(
+    signal: dict[str, Any],
+    contract: Any,
+    deriv_symbol: str,
+    *,
+    status: str,
+    detail: str = "",
+    expires_at_ts: float | None = None,
+) -> dict[str, Any]:
+    entry = float(contract.entry_spot)
+    return {
+        "symbol": signal["symbol"],
+        "deriv_symbol": deriv_symbol,
+        "direction": signal["direction"],
+        "probability": float(signal["probability"]),
+        "confidence": signal.get("confidence"),
+        "body_atr_ratio": signal.get("body_atr_ratio"),
+        "sl_source": signal.get("sl_source"),
+        "risk_dist_atr": signal.get("risk_dist_atr"),
+        "effective_risk_dist_atr": signal.get("effective_risk_dist_atr"),
+        "atr_m1": signal.get("atr_m1"),
+        "entry": entry,
+        "sl": float(contract.stop_barrier),
+        "tp": float(contract.target_barrier),
+        "sl_distance": abs(entry - float(contract.stop_barrier)),
+        "tp_distance": abs(float(contract.target_barrier) - entry),
+        "contract": asdict(contract),
+        "contract_summary": contract_to_log_line(contract),
+        "estimated_loss": estimated_loss_at_stop(contract),
+        "status": status,
+        "status_detail": detail,
+        "expires_at_ts": expires_at_ts,
+        "expires_at": _utc_iso(expires_at_ts) if expires_at_ts else None,
+        "model_version": signal.get("model_version"),
+        "model_sha256": signal.get("model_sha256"),
+        "signal_bar_time": signal.get("signal_bar_time"),
+    }
+
+
 async def connect_with_retry(
     connector: DerivConnector,
     retry_seconds: int = 30,
@@ -147,6 +199,9 @@ async def scan_once(
     last_signal_by_symbol: dict[str, float],
     now: float | None = None,
     sl_fallback_atr: float = 0.0,
+    state: RadarState | None = None,
+    manual_execution_enabled: bool = False,
+    confirm_ttl_seconds: int = 120,
 ) -> dict[str, Any]:
     """Escanea los símbolos una vez (vela M1 cerrada) y devuelve un resumen."""
     now = time.time() if now is None else float(now)
@@ -156,6 +211,7 @@ async def scan_once(
     signals = 0
     max_prob = 0.0
     reasons: dict[str, int] = {}
+    details: list[dict[str, Any]] = []
 
     for entry in symbols:
         symbol = entry["symbol"]
@@ -195,6 +251,17 @@ async def scan_once(
             prob = diagnostics.get("probability")
             if prob is not None:
                 max_prob = max(max_prob, float(prob))
+            details.append({
+                "symbol": symbol,
+                "deriv_symbol": deriv_symbol,
+                "probability": prob,
+                "reason": diagnostics.get("reason") or "",
+                "direction": diagnostics.get("direction"),
+                "body_atr_ratio": diagnostics.get("body_atr_ratio"),
+                "sl_source": diagnostics.get("sl_source"),
+                "atr": diagnostics.get("atr"),
+                "time": diagnostics.get("bar_time"),
+            })
 
             signal = diagnostics.get("signal")
             if signal is None:
@@ -220,7 +287,7 @@ async def scan_once(
             if now - last_signal_by_symbol.get(symbol, 0.0) < cooldown_seconds:
                 logger.info("%s: señal en cooldown (%ds), omitida", symbol, cooldown_seconds)
                 continue
-            if execute_enabled and len(executor.list_active()) >= max_open_contracts:
+            if (execute_enabled or manual_execution_enabled) and len(executor.list_active()) >= max_open_contracts:
                 logger.warning(
                     "%s: máximo de contratos abiertos alcanzado (%d), señal omitida",
                     symbol, max_open_contracts,
@@ -233,14 +300,50 @@ async def scan_once(
                 continue
 
             line = contract_to_log_line(contract)
-            if not execute_enabled:
-                logger.info("Modo seguro (EXECUTE_ENABLED=false). Contrato: %s", line)
-            else:
+            if execute_enabled:
+                sig_state = None
+                if state is not None:
+                    sig_state = state.add_signal(_make_signal_record(
+                        signal, contract, deriv_symbol,
+                        status="executing", detail="ejecutando automáticamente",
+                    ))
                 logger.info("Ejecutando contrato: %s", line)
                 result = await executor.execute(contract)
                 logger.info("Resultado ejecución %s: %s", symbol, result)
+                if state is not None:
+                    if sig_state is not None:
+                        state.finish_signal(
+                            sig_state["id"],
+                            "executed" if result.get("success") else "failed",
+                            result=result,
+                            detail=(
+                                f"contrato {result.get('contract_id')}"
+                                if result.get("success")
+                                else str(result.get("error") or "orden rechazada")
+                            ),
+                        )
+                    state.set_active_contracts(executor.list_active())
                 if not result.get("success"):
                     continue
+            elif manual_execution_enabled and state is not None:
+                expires_at_ts = now + max(1, int(confirm_ttl_seconds))
+                queued = state.add_signal(_make_signal_record(
+                    signal, contract, deriv_symbol,
+                    status="pending",
+                    detail="esperando confirmación manual",
+                    expires_at_ts=expires_at_ts,
+                ))
+                logger.info(
+                    "Señal pendiente de confirmación manual: id=%s caduca_en=%ds contrato: %s",
+                    queued["id"], confirm_ttl_seconds, line,
+                )
+            else:
+                if state is not None:
+                    state.add_signal(_make_signal_record(
+                        signal, contract, deriv_symbol,
+                        status="safe_mode", detail="EXECUTE_ENABLED=false",
+                    ))
+                logger.info("Modo seguro (EXECUTE_ENABLED=false). Contrato: %s", line)
             last_signal_by_symbol[symbol] = now
             signals += 1
         except Exception as exc:  # noqa: BLE001
@@ -256,6 +359,7 @@ async def scan_once(
         "signals": signals,
         "max_probability": max_prob,
         "reasons": reasons,
+        "details": details,
     }
 
 
@@ -342,9 +446,11 @@ async def main() -> None:
         "Conectado a Deriv (%s)",
         f"cuenta {account_id} [{environment}]" if connector.account_id else "WebSocket público",
     )
+    balance: float | None = None
     if connector.account_id:
         bal = await connector.balance()
         if bal is not None:
+            balance = float(bal)
             logger.info("Saldo de cuenta %s: %.2f", connector.account_id, bal)
 
     executor = DerivExecutor(
@@ -354,15 +460,126 @@ async def main() -> None:
     risk_amount = _env_float("RISK_AMOUNT_USD", 50.0)
     history_bars = _env_int("HISTORY_BARS", 700)
     cooldown_seconds = _env_int("SIGNAL_COOLDOWN_SECONDS", 300)
-    max_open_contracts = _env_int("MAX_OPEN_CONTRACTS", 1)
+    max_open_contracts = max(1, _env_int("MAX_OPEN_CONTRACTS", 1))
     sl_fallback_atr = _env_float("DERIV_SL_FALLBACK_ATR", 0.5)
     if sl_fallback_atr < 0 or sl_fallback_atr != sl_fallback_atr:
         logger.warning("DERIV_SL_FALLBACK_ATR inválido; usando 0.5")
         sl_fallback_atr = 0.5
+
+    # Dashboard web (opcional; requiere DASHBOARD_PASSWORD para arrancar)
+    dashboard_enabled = _env_bool("DASHBOARD_ENABLED", True)
+    dashboard_host = os.getenv("DASHBOARD_HOST", "0.0.0.0").strip() or "0.0.0.0"
+    dashboard_port = _env_int("DASHBOARD_PORT", 8080)
+    dashboard_user = os.getenv("DASHBOARD_USER", "admin").strip() or "admin"
+    dashboard_password = os.getenv("DASHBOARD_PASSWORD", "")
+    manual_execution_enabled = _env_bool("DASHBOARD_MANUAL_EXECUTION", False)
+    dashboard_allow_real = _env_bool("DASHBOARD_ALLOW_REAL", False)
+    confirm_ttl_seconds = max(10, _env_int("SIGNAL_CONFIRM_TTL_SECONDS", 120))
+    cookie_secure = _env_bool("DASHBOARD_COOKIE_SECURE", False)
+
+    if execute_enabled and manual_execution_enabled:
+        logger.warning(
+            "EXECUTE_ENABLED=true y DASHBOARD_MANUAL_EXECUTION=true: las nuevas "
+            "señales se ejecutarán automáticamente; la confirmación manual solo "
+            "aplicará a señales pendientes existentes."
+        )
+    if manual_execution_enabled and not connector.account_id:
+        logger.warning(
+            "DASHBOARD_MANUAL_EXECUTION=true sin cuenta Deriv autenticada: "
+            "las confirmaciones serán rechazadas hasta configurar DERIV_TOKEN."
+        )
+    if manual_execution_enabled and environment != "demo" and not dashboard_allow_real:
+        logger.warning(
+            "DASHBOARD_MANUAL_EXECUTION=true con entorno %s pero "
+            "DASHBOARD_ALLOW_REAL=false: las confirmaciones quedarán bloqueadas.",
+            environment,
+        )
+
+    state = RadarState()
+    state.configure(
+        model={
+            "version": model.version,
+            "artifact_version": model.artifact_version,
+            "sha256": model.artifact_sha256,
+            "threshold": model.threshold,
+            "rr": model.rr,
+            "horizon_bars": model.horizon_bars,
+        },
+        symbols=[
+            {
+                "symbol": entry["symbol"],
+                "deriv_symbol": mapper.symbol_to_deriv(entry["symbol"]),
+                "body_atr_threshold": entry["body_atr_threshold"],
+            }
+            for entry in symbols
+        ],
+        config={
+            "environment": environment,
+            "execute_enabled": execute_enabled,
+            "manual_execution_enabled": manual_execution_enabled,
+            "allow_real": dashboard_allow_real,
+            "risk_amount": risk_amount,
+            "history_bars": history_bars,
+            "cooldown_seconds": cooldown_seconds,
+            "max_open_contracts": max_open_contracts,
+            "sl_fallback_atr": sl_fallback_atr,
+            "confirm_ttl_seconds": confirm_ttl_seconds,
+            "multiplier": mapper.multiplier,
+            "min_amount": mapper.min_amount,
+            "max_amount": mapper.max_amount,
+            "allow_local_stop": executor.allow_local_stop_fallback,
+        },
+    )
+    if connector.account_id:
+        conn_mode = "demo" if environment == "demo" else "real"
+    else:
+        conn_mode = "public"
+    state.set_connection(
+        connected=connector.is_connected,
+        mode=conn_mode,
+        account_id=connector.account_id,
+        environment=environment,
+        balance=balance,
+    )
+
+    manager = ManualExecutionManager(
+        state=state,
+        executor=executor,
+        connector=connector,
+        environment=environment,
+        enabled=manual_execution_enabled,
+        allow_real=dashboard_allow_real,
+        max_open_contracts=max_open_contracts,
+        logger=logging.getLogger("manual_execution"),
+    )
+
+    dashboard: DashboardServer | None = None
+    if dashboard_enabled:
+        dashboard = DashboardServer(
+            state=state,
+            manager=manager,
+            loop=asyncio.get_running_loop(),
+            host=dashboard_host,
+            port=dashboard_port,
+            username=dashboard_user,
+            password=dashboard_password,
+            manual_execution_enabled=manual_execution_enabled,
+            allow_real=dashboard_allow_real,
+            environment=environment,
+            confirm_ttl_seconds=confirm_ttl_seconds,
+            force_secure_cookie=cookie_secure,
+            logger=logging.getLogger("web_dashboard"),
+        )
+        if not dashboard.start():
+            dashboard = None
+    else:
+        logger.info("Dashboard web deshabilitado (DASHBOARD_ENABLED=false)")
+
     logger.info(
-        "Modo: %s | riesgo=%s USD | velas=%d | cooldown=%ds | sl_fallback_atr=%.2f",
+        "Modo: %s | riesgo=%s USD | velas=%d | cooldown=%ds | sl_fallback_atr=%.2f | manual=%s",
         "EJECUCIÓN" if execute_enabled else "seguro (sin órdenes)",
         risk_amount, history_bars, cooldown_seconds, sl_fallback_atr,
+        "ON" if manual_execution_enabled else "OFF",
     )
 
     last_bar_by_symbol: dict[str, int] = {}
@@ -371,8 +588,10 @@ async def main() -> None:
     logger.info("Radar en ejecución. Ctrl+C para detener.")
     try:
         while True:
+            state.set_next_scan(None)
+            started = time.perf_counter()
             try:
-                await scan_once(
+                result = await scan_once(
                     connector,
                     executor,
                     mapper,
@@ -386,13 +605,42 @@ async def main() -> None:
                     last_bar_by_symbol=last_bar_by_symbol,
                     last_signal_by_symbol=last_signal_by_symbol,
                     sl_fallback_atr=sl_fallback_atr,
+                    state=state,
+                    manual_execution_enabled=manual_execution_enabled,
+                    confirm_ttl_seconds=confirm_ttl_seconds,
+                )
+                state.record_scan(
+                    result=result,
+                    details=result.get("details"),
+                    duration_ms=(time.perf_counter() - started) * 1000.0,
                 )
             except Exception as exc:  # noqa: BLE001
                 logger.exception("Error en escaneo, reintentando en el próximo minuto: %s", exc)
-            await asyncio.sleep(_seconds_until_next_scan())
+            # Refrescar saldo y contratos activos para el dashboard
+            if connector.account_id:
+                try:
+                    bal = await connector.balance()
+                    if bal is not None:
+                        state.update_balance(bal)
+                except Exception as exc:  # noqa: BLE001
+                    logger.debug("No se pudo refrescar saldo: %s", exc)
+            state.set_active_contracts(executor.list_active())
+            wait_seconds = _seconds_until_next_scan()
+            state.set_next_scan(time.time() + wait_seconds)
+            await asyncio.sleep(wait_seconds)
     except (asyncio.CancelledError, KeyboardInterrupt):
         pass
     finally:
+        if dashboard is not None:
+            dashboard.stop()
+            logger.info("Dashboard web detenido")
+        if connector.account_id:
+            state.set_connection(
+                connected=False,
+                mode=conn_mode,
+                account_id=connector.account_id,
+                environment=environment,
+            )
         await connector.disconnect()
         logger.info("Desconectado de Deriv")
 

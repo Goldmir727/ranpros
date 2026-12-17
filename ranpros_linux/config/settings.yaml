@@ -24,6 +24,16 @@ risk:
   risk_per_trade_pct: 0.5        # % del balance por operación
   max_open_contracts: 1          # contratos abiertos simultáneos
 
+# Dashboard web (referencia; se configura por variables de entorno en Coolify)
+dashboard:
+  enabled: true                  # requiere DASHBOARD_PASSWORD para arrancar
+  host: "0.0.0.0"
+  port: 8080
+  user: "admin"
+  manual_execution: false        # confirmación manual de órdenes demo
+  allow_real: false              # bloquear cuenta real desde el panel
+  confirm_ttl_seconds: 120       # caducidad de señales pendientes
+
 notifications:
   email:
     enabled: false

@@ -37,7 +37,17 @@ ENV EXECUTE_ENABLED=false
 ENV RECONNECT_SECONDS=30
 ENV LOG_LEVEL=INFO
 
-# No exponer puerto: es un bot que corre en segundo plano
-# Si en el futuro se añade una API o GUI web, se puede exponer aquí.
+# Dashboard web (solo arranca si DASHBOARD_PASSWORD está definida en Coolify)
+ENV DASHBOARD_ENABLED=true
+ENV DASHBOARD_HOST=0.0.0.0
+ENV DASHBOARD_PORT=8080
+ENV DASHBOARD_USER=admin
+ENV DASHBOARD_MANUAL_EXECUTION=false
+ENV DASHBOARD_ALLOW_REAL=false
+ENV SIGNAL_CONFIRM_TTL_SECONDS=120
+ENV DASHBOARD_COOKIE_SECURE=false
+
+# Puerto del dashboard (Coolify lo mapea al dominio; el bot sigue usando WebSocket saliente)
+EXPOSE 8080
 
 CMD ["python", "scripts/run_deriv_radar.py"]

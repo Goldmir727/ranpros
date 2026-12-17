@@ -114,6 +114,8 @@ def evaluate_symbol(
     direction = str(latest["direction"])
     diagnostics["bar_time"] = bar_time
     diagnostics["direction"] = direction
+    diagnostics["body_atr_ratio"] = float(latest["body_atr_ratio"])
+    diagnostics["atr"] = float(latest["atr"])
 
     # La vela debe ser reciente (recien cerrada), igual que en Windows.
     if now - (bar_time + 60.0) > max_bar_age_seconds:
