@@ -36,6 +36,17 @@ def _post_json(url: str, headers: dict[str, str], timeout: float = 20.0) -> dict
         raise RuntimeError(f"HTTP {exc.code}: {body[:300]}") from exc
 
 
+def _get_json(url: str, headers: dict[str, str], timeout: float = 20.0) -> dict[str, Any]:
+    """GET síncrono (se ejecuta en un hilo) para los endpoints REST."""
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"HTTP {exc.code}: {body[:300]}") from exc
+
+
 class DerivConnector:
     """Cliente WebSocket asíncrono para Deriv."""
 
@@ -65,6 +76,40 @@ class DerivConnector:
             self.logger.error("Error conectando a Deriv: %s", exc)
             self._websocket = None
             return False
+
+    async def get_accounts(self, token: str) -> Optional[list[dict[str, Any]]]:
+        """Lista las cuentas Options del cliente vía REST (Bearer token)."""
+        url = f"{API_BASE}/trading/v1/options/accounts"
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Deriv-App-ID": str(self.app_id),
+        }
+        try:
+            payload = await asyncio.to_thread(_get_json, url, headers)
+        except Exception as exc:  # noqa: BLE001
+            self.logger.error("Error obteniendo cuentas Deriv: %s", exc)
+            return None
+        return payload.get("data") or []
+
+    async def resolve_account(
+        self, token: str, environment: str = "demo"
+    ) -> Optional[str]:
+        """Devuelve el account_id activo del tipo demo/real para el token."""
+        accounts = await self.get_accounts(token)
+        if not accounts:
+            return None
+        wanted = "demo" if environment == "demo" else "real"
+        for acc in accounts:
+            if (
+                str(acc.get("account_type", "")).lower() == wanted
+                and str(acc.get("status", "active")).lower() == "active"
+                and acc.get("account_id")
+            ):
+                return str(acc["account_id"])
+        for acc in accounts:
+            if str(acc.get("account_type", "")).lower() == wanted and acc.get("account_id"):
+                return str(acc["account_id"])
+        return None
 
     async def connect_account(
         self,

@@ -1,0 +1,15 @@
+{
+  "model_type": "logistic_causal_v1",
+  "version": "logistic_causal_v1_20261216_153715_9797e945",
+  "model_registry_id": 12,
+  "artifact_file": "model_causal_v1.json",
+  "artifact_version": "causal_logistic_v1",
+  "artifact_sha256": "9797e9452120ab9563d8c590c3ff3fc86d02fc51a055c9d355c32d5dba879ccc",
+  "threshold": 0.29,
+  "rr": 1.5,
+  "horizon_bars": 60,
+  "feature_schema": "canonical_30_v1",
+  "feature_count": 30,
+  "source_db": "data/radar.db (model_registry id=12, is_active=1)",
+  "exported_utc": "2026-12-17T00:00:00+00:00"
+}

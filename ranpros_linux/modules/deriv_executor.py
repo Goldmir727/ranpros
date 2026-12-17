@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -21,9 +22,15 @@ from modules.deriv_signal_mapper import DerivContract
 class DerivExecutor:
     """Ejecuta contratos en Deriv y gestiona stop/objetivo."""
 
-    def __init__(self, connector: DerivConnector, storage: Optional[Any] = None):
+    def __init__(
+        self,
+        connector: DerivConnector,
+        storage: Optional[Any] = None,
+        allow_local_stop_fallback: bool = False,
+    ):
         self.connector = connector
         self.storage = storage
+        self.allow_local_stop_fallback = allow_local_stop_fallback
         self.logger = logging.getLogger("deriv_executor")
         self._active_contracts: dict[str, dict[str, Any]] = {}
         self._stop_monitor_task: Optional[asyncio.Task[None]] = None
@@ -39,18 +46,67 @@ class DerivExecutor:
         2. Compra el contrato.
         3. Registra el contrato activo para monitoreo de SL/TP.
         """
-        if not self.connector._websocket:
+        if not self.connector.is_connected:
             await self.ensure_connected()
 
-        proposal = await self.connector.proposal(contract.to_api_dict())
-        if proposal is None:
-            return {"success": False, "error": "proposal rejected"}
+        if getattr(self.connector, "account_id", None) is None:
+            return {
+                "success": False,
+                "error": "not authenticated: configure DERIV_TOKEN (demo/real account) to trade",
+            }
+
+        request = contract.to_api_dict()
+        uses_server_sl = "limit_order" in request
+
+        # Deriv exige mínimos para stop_loss/take_profit (en USD) que dependen
+        # del símbolo y del stake. Si el SL del modelo es más ajustado que el
+        # mínimo, el servidor rechazaría el limit_order. Consultamos primero
+        # sin limit_order para leer validation_params antes de comprar.
+        if uses_server_sl:
+            base_request = {k: v for k, v in request.items() if k != "limit_order"}
+            base_proposal = await self.connector.proposal(base_request)
+            if base_proposal is None:
+                return {"success": False, "error": "proposal rejected"}
+            validation = base_proposal.get("validation_params") or {}
+            sl_min = float((validation.get("stop_loss") or {}).get("min", 0.0) or 0.0)
+            tp_min = float((validation.get("take_profit") or {}).get("min", 0.0) or 0.0)
+            sl_ok = contract.stop_loss_amount >= sl_min
+            tp_ok = contract.take_profit_amount >= tp_min
+            if not (sl_ok and tp_ok):
+                if not self.allow_local_stop_fallback:
+                    return {
+                        "success": False,
+                        "error": (
+                            "server stop/target below Deriv minimum: "
+                            f"stop_loss={contract.stop_loss_amount} (min {sl_min}), "
+                            f"take_profit={contract.take_profit_amount} (min {tp_min})"
+                        ),
+                    }
+                self.logger.warning(
+                    "SL/TP en servidor por debajo del mínimo de Deriv "
+                    "(stop_loss=%s min=%s, take_profit=%s min=%s). "
+                    "Ejecutando solo con monitor local (respaldo).",
+                    contract.stop_loss_amount, sl_min,
+                    contract.take_profit_amount, tp_min,
+                )
+                request = base_request
+                uses_server_sl = False
+                proposal = base_proposal
+            else:
+                proposal = await self.connector.proposal(request)
+                if proposal is None:
+                    return {"success": False, "error": "proposal rejected"}
+        else:
+            proposal = await self.connector.proposal(request)
+            if proposal is None:
+                return {"success": False, "error": "proposal rejected"}
 
         proposal_id = proposal.get("id")
         if not proposal_id:
             return {"success": False, "error": "no proposal id"}
 
-        buy_result = await self.connector.buy(proposal_id, contract.amount)
+        price = float(proposal.get("ask_price") or contract.amount)
+        buy_result = await self.connector.buy(proposal_id, price)
         if buy_result is None:
             return {"success": False, "error": "buy rejected"}
 
@@ -60,6 +116,7 @@ class DerivExecutor:
             "buy_result": buy_result,
             "status": "open",
             "opened_at": datetime.now(timezone.utc).isoformat(),
+            "server_sl": uses_server_sl,
         }
 
         self.logger.info(
@@ -94,6 +151,7 @@ class DerivExecutor:
         info["status"] = "closed"
         info["closed_at"] = datetime.now(timezone.utc).isoformat()
         info["sell_result"] = sell_result
+        self._active_contracts.pop(contract_id, None)
 
         self.logger.info("Contrato Deriv cerrado: id=%s", contract_id)
         return {"success": True, "contract_id": contract_id, "result": sell_result}
@@ -101,8 +159,12 @@ class DerivExecutor:
     async def _monitor_stops(self) -> None:
         """Bucle de monitoreo: cierra contratos si tocan stop_barrier o target_barrier."""
         self.logger.info("Monitor de stop/objetivo iniciado")
+        try:
+            poll_seconds = max(0.5, float(os.getenv("STOP_POLL_SECONDS", "2")))
+        except ValueError:
+            poll_seconds = 2.0
         while True:
-            await asyncio.sleep(2)  # revisar cada 2 segundos
+            await asyncio.sleep(poll_seconds)
             for contract_id, info in list(self._active_contracts.items()):
                 if info["status"] != "open":
                     continue

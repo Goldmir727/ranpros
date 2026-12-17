@@ -1,0 +1,9 @@
+{
+  "description": "Simbolos activos del radar y umbral de cuerpo por vela (de config/settings.yaml de Windows)",
+  "symbols": [
+    {"symbol": "Boom 500 Index", "body_atr_threshold": 0.20},
+    {"symbol": "Boom 1000 Index", "body_atr_threshold": 0.30},
+    {"symbol": "Crash 500 Index", "body_atr_threshold": 0.20},
+    {"symbol": "Crash 1000 Index", "body_atr_threshold": 0.20}
+  ]
+}

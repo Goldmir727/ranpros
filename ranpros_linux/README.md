@@ -1,41 +1,59 @@
 # RanProS Linux / Deriv
 
-Port del radar RanProS a Linux usando la API WebSocket de Deriv en lugar de MetaTrader5.
+Port del radar RanProS a Linux usando la API WebSocket de Deriv (Options API v1)
+en lugar de MetaTrader5, con el modelo causal `logistic_causal_v1` real.
 
 ## Estructura
 
 ```
 ranpros_linux/
-├── spec_senal_a_contrato.md   # Especificación señal -> contrato Deriv
+├── spec_senal_a_contrato.md      # Especificación señal -> contrato Deriv
 ├── config/
-│   └── settings.yaml           # Configuración (umbrales, símbolos, email)
+│   ├── settings.yaml             # Configuración general (referencia)
+│   ├── model_manifest.json       # Versión/SHA-256/umbral del modelo activo
+│   ├── model_causal_v1.json      # Artefacto congelado del modelo (id=12)
+│   └── radar_symbols.json        # Símbolos activos y umbral de cuerpo
 ├── modules/
-│   ├── __init__.py
-│   ├── deriv_signal_mapper.py  # Traducción señal MT5 -> contrato Deriv
-│   ├── deriv_connector.py      # WebSocket a Deriv (ticks, candles, compra/venta)
-│   └── deriv_executor.py       # Ejecutor con monitoreo de SL/TP
+│   ├── canonical_features.py     # 30 features OHLC causales (compartidas)
+│   ├── causal_model.py           # Carga/verifica el modelo (SHA-256) y predice
+│   ├── causal_signal_engine.py   # Velas Deriv -> features -> señal BUY/SELL
+│   ├── deriv_signal_mapper.py    # Señal modelo -> contrato Deriv (MULTUP/DOWN)
+│   ├── deriv_connector.py        # WebSocket Deriv API Options v1
+│   └── deriv_executor.py         # Ejecución + SL/TP servidor y monitor local
 ├── scripts/
-│   └── run_deriv_radar.py      # Punto de entrada
+│   ├── run_deriv_radar.py        # Punto de entrada (radar M1 en bucle)
+│   └── test_deriv_connector.py   # Prueba viva contra el WS público
 ├── tests/
-├── requirements.txt
-└── README.md
+└── requirements.txt
 ```
 
-## Requisitos
+## Modelo
 
-- Python 3.10+
-- `pip install -r requirements.txt`
-- Cuenta Deriv con API token (app_id 1089 por defecto)
+- Modelo activo en `model_registry` id=12:
+  `logistic_causal_v1_20261216_153715_9797e945`
+- SHA-256 del artefacto: `9797e9452120ab9563d8c590c3ff3fc86d02fc51a055c9d355c32d5dba879ccc`
+- Umbral único validado: `0.29` (el cargador rechaza otro umbral).
+- 30 features OHLC-only (`canonical_features.py`); no usa ticks ni relleno.
+- Geometría: `SL = risk_dist_atr * ATR M1`, `TP = SL * RR` (RR = 1.5),
+  horizonte 60 barras.
+- El artefacto y el manifiesto se verifican al arrancar; si el SHA-256 no
+  coincide el proceso no arranca.
 
-## Flujo de señal
+## Flujo por vela M1
 
-1. El modelo causal genera una señal (BUY/SELL con SL/TP).
-2. `SignalMapper` traduce la señal a un `DerivContract` (call/put, barrera, monto, duración).
-3. `DerivConnector` pide una `proposal` a Deriv y compra el contrato.
-4. `DerivExecutor` monitorea el precio en tiempo real y cierra si toca `sl` o `tp`.
+1. Cada minuto se descargan ~700 velas M1 de Deriv para Boom/Crash 500/1000.
+2. Se excluye la vela en formación y se calculan las features causales.
+3. Si `body_atr_ratio >= umbral` y `P(WIN) >= 0.29` se emite señal BUY/SELL.
+4. `SignalMapper` la traduce a contrato Deriv (`MULTUP`/`MULTDOWN`, mult 100).
+5. Con `EXECUTE_ENABLED=false` (por defecto) solo se registra en el log.
+   Con `EXECUTE_ENABLED=true` y cuenta autenticada se envía el contrato.
 
 ## Notas
 
-- Deriv no tiene stop loss automático del broker. El stop se gestiona por software (`_monitor_stops`).
-- Los símbolos MT5 se mapean a identificadores Deriv en `SYMBOL_MAP_DERIV`.
+- En la API v1 Boom/Crash solo ofrecen `ACCU`, `MULTUP`, `MULTDOWN`; CALL/PUT
+  binario solo existe en índices de volatilidad.
+- SL/TP en servidor vía `limit_order` (USD) cuando el mínimo de Deriv lo
+  permite. Si el SL del modelo es más ajustado que el mínimo, el contrato se
+  rechaza por defecto (`DERIV_ALLOW_LOCAL_STOP=false`); activar solo si se
+  acepta depender del monitor local (riesgo de spikes).
 - El umbral de probabilidad se mantiene en `0.29` (validado).

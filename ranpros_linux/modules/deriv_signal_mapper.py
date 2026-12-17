@@ -35,7 +35,7 @@ MIN_PROBABILITY = 0.29
 
 # Monto máximo por contrato (protección contra errores de cálculo)
 MAX_AMOUNT_DEFAULT = 100.0
-MIN_AMOUNT_DEFAULT = 0.35  # mínimo aproximado de Deriv en USD
+MIN_AMOUNT_DEFAULT = 1.0  # mínimo real de Deriv v1: stake >= 1.00 USD
 
 
 @dataclass
@@ -56,6 +56,8 @@ class DerivContract:
     created_at: str        # ISO UTC
     currency: str = "USD"  # divisa de la cuenta/apuesta
     multiplier: int = DEFAULT_MULTIPLIER  # solo MULTUP/MULTDOWN
+    stop_loss_amount: float = 0.0    # USD de pérdida para stop en servidor (mult)
+    take_profit_amount: float = 0.0  # USD de ganancia para target en servidor (mult)
 
     @property
     def is_long(self) -> bool:
@@ -80,6 +82,12 @@ class DerivContract:
         }
         if self.contract_type.startswith("mult"):
             payload["multiplier"] = int(self.multiplier)
+            # SL/TP en el servidor (en USD de P/L) para MULTUP/MULTDOWN.
+            if self.stop_loss_amount > 0 and self.take_profit_amount > 0:
+                payload["limit_order"] = {
+                    "stop_loss": round(self.stop_loss_amount, 2),
+                    "take_profit": round(self.take_profit_amount, 2),
+                }
         else:
             payload["duration"] = self.duration
             payload["duration_unit"] = self.duration_unit
@@ -96,16 +104,41 @@ class SignalMapper:
         min_amount: float = MIN_AMOUNT_DEFAULT,
         default_duration_minutes: int = 60,
         multiplier: int = DEFAULT_MULTIPLIER,
+        use_server_sl: bool = True,
     ):
         self.min_probability = min_probability
         self.max_amount = max_amount
         self.min_amount = min_amount
         self.default_duration_minutes = default_duration_minutes
         self.multiplier = multiplier
+        self.use_server_sl = use_server_sl
 
     def symbol_to_deriv(self, symbol_mt5: str) -> Optional[str]:
         """Devuelve el identificador de Deriv para un símbolo MT5."""
         return SYMBOL_MAP_DERIV.get(symbol_mt5)
+
+    def size_stake(
+        self,
+        risk_amount: float,
+        entry: float,
+        sl_distance: float,
+        is_multiplier: bool,
+    ) -> float:
+        """Calcula el stake en USD.
+
+        - MULTUP/MULTDOWN: la pérdida al tocar SL es aproximadamente
+          `stake * multiplier * (sl_distance / entry)`, por lo que
+          `stake = risk_amount / (multiplier * sl_distance / entry)`.
+        - CALL/PUT binario: la pérdida máxima es el stake completo,
+          por lo que `stake = risk_amount`.
+        El resultado se limita a [min_amount, max_amount].
+        """
+        if is_multiplier:
+            risk_per_stake = self.multiplier * sl_distance / entry if entry > 0 else 0.0
+            amount = risk_amount / risk_per_stake if risk_per_stake > 0 else self.min_amount
+        else:
+            amount = risk_amount
+        return round(max(self.min_amount, min(self.max_amount, amount)), 2)
 
     def map_signal(self, signal: dict[str, Any]) -> Optional[DerivContract]:
         """Traduce una señal del modelo a un DerivContract.
@@ -161,13 +194,23 @@ class SignalMapper:
         horizon = int(signal.get("horizon", self.default_duration_minutes))
         duration = max(1, horizon * 60)  # M1 -> segundos
 
-        # 6. Monto basado en riesgo
+        # 6. Monto (stake) para que la pérdida al tocar SL se aproxime a risk_amount
         risk_amount = float(signal.get("risk_amount", 50.0))
         sl_distance = abs(entry - sl)
-        # Asumimos contract_size=1 y point_value=1 por defecto;
-        # en producción se leería de symbol_info de Deriv.
-        amount = risk_amount / sl_distance if sl_distance > 0 else self.min_amount
-        amount = max(self.min_amount, min(self.max_amount, round(amount, 2)))
+        is_multiplier = contract_type.startswith("mult")
+        amount = self.size_stake(
+            risk_amount=risk_amount,
+            entry=entry,
+            sl_distance=sl_distance,
+            is_multiplier=is_multiplier,
+        )
+
+        stop_loss_amount = 0.0
+        take_profit_amount = 0.0
+        if is_multiplier and self.use_server_sl and entry > 0:
+            tp_distance = abs(tp - entry)
+            stop_loss_amount = round(amount * self.multiplier * sl_distance / entry, 2)
+            take_profit_amount = round(amount * self.multiplier * tp_distance / entry, 2)
 
         return DerivContract(
             symbol=symbol_deriv,
@@ -183,14 +226,40 @@ class SignalMapper:
             probability=probability,
             created_at=datetime.now(timezone.utc).isoformat(),
             multiplier=self.multiplier,
+            stop_loss_amount=stop_loss_amount,
+            take_profit_amount=take_profit_amount,
         )
 
 
+def estimated_loss_at_stop(contract: DerivContract) -> float:
+    """Pérdida estimada (USD) si el precio toca el stop (sin comisiones)."""
+    if contract.stop_loss_amount > 0:
+        return contract.stop_loss_amount
+    entry = contract.entry_spot or contract.barrier
+    sl_dist = abs(entry - contract.stop_barrier)
+    if entry <= 0:
+        return 0.0
+    if contract.contract_type.startswith("mult"):
+        return contract.amount * contract.multiplier * sl_dist / entry
+    return contract.amount
+
+
 def contract_to_log_line(contract: DerivContract) -> str:
-    """Léxico legible para logs de contrato Deriv."""
+    """Línea legible para logs de contrato Deriv."""
+    loss = estimated_loss_at_stop(contract)
+    if contract.contract_type.startswith("mult"):
+        return (
+            f"{contract.symbol} {contract.contract_type.upper()} "
+            f"stake={contract.amount} mult={contract.multiplier}x "
+            f"entry={contract.entry_spot} sl={contract.stop_barrier} "
+            f"tp={contract.target_barrier} server_sl={contract.stop_loss_amount} "
+            f"server_tp={contract.take_profit_amount} loss_at_sl~{loss:.2f} USD "
+            f"prob={contract.probability:.1%}"
+        )
     return (
         f"{contract.symbol} {contract.contract_type.upper()} "
-        f"amount={contract.amount} barrier={contract.barrier} "
+        f"stake={contract.amount} entry={contract.entry_spot} "
         f"sl={contract.stop_barrier} tp={contract.target_barrier} "
-        f"duration={contract.duration}s prob={contract.probability:.1%}"
+        f"duration={contract.duration}s loss_at_sl~{loss:.2f} USD "
+        f"prob={contract.probability:.1%}"
     )

@@ -14,7 +14,8 @@ deriv:
 execution:
   min_probability: 0.29          # umbral validado del modelo causal
   max_amount: 100.0              # USD máximo por contrato
-  min_amount: 0.35               # USD mínimo por contrato (Deriv)
+  min_amount: 1.0                # USD mínimo por contrato (Deriv v1)
+  multiplier: 100                # multiplicador MULTUP/MULTDOWN (100-400)
   default_duration_minutes: 60   # duración por defecto si no hay horizon
   stop_poll_seconds: 2           # frecuencia de monitoreo de SL/TP
 

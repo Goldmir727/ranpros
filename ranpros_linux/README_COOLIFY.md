@@ -67,20 +67,45 @@ En la UI de Coolify, en el servicio creado, agrega estas variables (reemplaza lo
 | `DERIV_TOKEN` | (vacío) | Personal Access Token (secreto, solo en Coolify) |
 | `DERIV_ENVIRONMENT` | `demo` | `demo` o `real` |
 | `DERIV_MULTIPLIER` | `100` | Multiplicador para MULTUP/MULTDOWN (100–400) |
-| `MIN_PROBABILITY` | `0.29` | Umbral validado del modelo causal |
-| `MAX_AMOUNT` | `100.0` | Monto máximo por contrato (USD) |
-| `MIN_AMOUNT` | `0.35` | Monto mínimo por contrato (USD) |
-| `DEFAULT_DURATION_MINUTES` | `60` | Duración por defecto de contratos |
-| `STOP_POLL_SECONDS` | `2` | Frecuencia de monitoreo de SL/TP |
-| `RISK_PER_TRADE_PCT` | `0.5` | % del balance por operación |
+| `DERIV_USE_SERVER_SL` | `true` | Enviar `limit_order` (SL/TP en USD) para multiplicadores |
+| `DERIV_ALLOW_LOCAL_STOP` | `false` | Si `false`, rechaza contratos cuyo SL sea menor al mínimo de Deriv; si `true`, usa solo monitor local |
+| `MIN_PROBABILITY` | `0.29` | Umbral validado del modelo causal (no cambiar) |
+| `MAX_AMOUNT` | `100.0` | Stake máximo por contrato (USD) |
+| `MIN_AMOUNT` | `1.0` | Stake mínimo por contrato (USD; Deriv exige ≥ 1.00) |
+| `DEFAULT_DURATION_MINUTES` | `60` | Duración por defecto (solo binarios CALL/PUT) |
+| `RISK_AMOUNT_USD` | `50.0` | Monto de riesgo objetivo por señal (USD) |
+| `HISTORY_BARS` | `700` | Velas M1 descargadas por símbolo para features |
+| `SIGNAL_COOLDOWN_SECONDS` | `300` | Espera mínima entre señales por símbolo |
+| `RADAR_SYMBOLS` | (vacío) | Lista opcional separada por comas para limitar símbolos |
+| `STOP_POLL_SECONDS` | `2` | Frecuencia del monitor local de SL/TP |
 | `MAX_OPEN_CONTRACTS` | `1` | Contratos abiertos simultáneos |
 | `EXECUTE_ENABLED` | `false` | `false` = solo calcula y registra; no envía órdenes |
 | `RECONNECT_SECONDS` | `30` | Espera entre reintentos de conexión a Deriv |
 | `LOG_LEVEL` | `INFO` | Nivel de logs |
 
+### Conectar una cuenta demo (para cotizar/operar con la cuenta)
+
+Sin `DERIV_TOKEN` el contenedor usa el WebSocket **público** (solo datos, sin
+capacidad de comprar/vender). Para conectar la cuenta demo:
+
+1. En Deriv, genera un **Personal Access Token (PAT)** con permisos de lectura
+   y trading (cuenta demo).
+2. En Coolify → servicio → **Environment Variables**, agrega:
+   - `DERIV_TOKEN` = tu PAT (secreto; no lo pongas en el repo)
+   - `DERIV_ENVIRONMENT` = `demo`
+   - `DERIV_ACCOUNT_ID` = opcional; si lo dejas vacío el contenedor lo
+     autodescubre con `GET /trading/v1/options/accounts`.
+3. `EXECUTE_ENABLED` sigue en `false` hasta que decidas operar.
+
+El contenedor obtiene un OTP por REST (`POST .../accounts/{id}/otp`) y se
+conecta a la URL `wss://api.derivws.com/trading/v1/options/ws/demo?otp=...`.
+El OTP dura 120 s y es de un solo uso; si falla, se reintenta cada
+`RECONNECT_SECONDS`.
+
 ### Credenciales sensibles (no subir al repo)
 
 Configura en Coolify (no en `.env`):
+- `DERIV_TOKEN`
 - `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM`, `EMAIL_TO`
 - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_IDS`
 
@@ -97,12 +122,20 @@ Coolify las maneja de forma segura y no las expone en el código.
 En los logs de Coolify deberías ver algo como:
 
 ```
-2026-12-16 21:30:00 | INFO     | deriv_connector | Conectado a Deriv WebSocket
-2026-12-16 21:30:01 | INFO     | run_deriv_radar | Modo seguro (EXECUTE_ENABLED=false). Contrato calculado: CRASH500 MULTUP ...
-2026-12-16 21:30:02 | INFO     | run_deriv_radar | Radar en ejecución. Ctrl+C para detener.
+INFO | run_deriv_radar | Modelo causal cargado: logistic_causal_v1_20261216_153715_9797e945 sha256=9797e9452120 umbral=0.29 rr=1.50 horizon=60
+INFO | run_deriv_radar | Símbolos activos: Boom 500 Index (body>=0.2), Boom 1000 Index (body>=0.3), Crash 500 Index (body>=0.2), Crash 1000 Index (body>=0.2)
+INFO | deriv_connector | Conectado a Deriv WebSocket (wss://api.derivws.com/trading/v1/options/ws/public)
+INFO | run_deriv_radar | Conectado a Deriv (WebSocket público)
+INFO | run_deriv_radar | Modo: seguro (sin órdenes) | riesgo=50.0 USD | velas=700 | cooldown=300s
+INFO | run_deriv_radar | Escaneo M1: 4 símbolos evaluados, 0 señales, prob_max=...
 ```
 
-Si ves `HTTP 520` o `No se pudo conectar a Deriv`, el bloqueo de red persiste:
+Cuando el modelo detecta una señal (`P(WIN) >= 0.29` y cuerpo suficiente) verás
+una línea `Señal causal ...` y, en modo seguro, `Modo seguro (EXECUTE_ENABLED=false). Contrato: ...`.
+Si hay token configurado aparecerá `Cuenta demo autodetectada: ...` y el saldo.
+
+Si ves `HTTP 520` o `No se pudo conectar a Deriv`, revisa `DERIV_WS_URL` (debe
+ser el endpoint v1 `wss://api.derivws.com/trading/v1/options/ws/public`);
 el contenedor sigue vivo reintentando cada `RECONNECT_SECONDS`.
 
 ## Gestión del servicio
@@ -117,10 +150,23 @@ el contenedor sigue vivo reintentando cada `RECONNECT_SECONDS`.
 ```
 Host (Ubuntu + Coolify)
 └── Contenedor Docker (ranpros-deriv-radar)
-    ├── Python 3.12 + websockets
-    ├── SignalMapper (señal → contrato Deriv)
-    ├── DerivConnector (WebSocket a Deriv)
-    └── Executor (compra contratos, monitorea SL/TP)
+    ├── Python 3.12 + numpy + websockets
+    ├── CausalModel (logistic_causal_v1 verificado por SHA-256)
+    ├── SignalEngine (velas M1 -> features -> señal)
+    ├── SignalMapper (señal -> contrato Deriv)
+    ├── DerivConnector (WebSocket API Options v1)
+    └── Executor (compra contratos, SL/TP servidor + monitor local)
 ```
 
 El contenedor no expone puertos. Se conecta saliente a Deriv por WebSocket.
+
+## Notas de seguridad
+
+- `EXECUTE_ENABLED=false` por defecto: el radar solo registra señales.
+- Si `EXECUTE_ENABLED=true` sin `DERIV_TOKEN`, se fuerza modo seguro.
+- Deriv exige un mínimo para `stop_loss`/`take_profit` del servidor que depende
+  del símbolo y del stake. Si el SL del modelo es más ajustado, el executor
+  rechaza la orden (`DERIV_ALLOW_LOCAL_STOP=false`) en vez de operar sin stop
+  en servidor.
+- No se ha revalidado aún el edge del modelo con los costes reales de Deriv
+  (comisiones/multiplicador); habilitar ejecución solo tras esa validación.
