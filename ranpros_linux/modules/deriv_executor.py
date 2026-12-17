@@ -86,17 +86,8 @@ class DerivExecutor:
         if info is None:
             return {"success": False, "error": "contract not found"}
 
-        # Deriv exige el precio de venta que ofrece la plataforma, no el spot.
-        # proposal_open_contract devuelve `bid_price` (lo que se recibe al cerrar).
-        status = await self.connector.contract_status(contract_id)
-        if status is None:
-            return {"success": False, "error": "no contract status"}
-
-        sell_price = float(status.get("bid_price") or 0.0)
-        if sell_price <= 0:
-            return {"success": False, "error": "no bid_price for sell"}
-
-        sell_result = await self.connector.sell(contract_id, sell_price)
+        # Deriv v1 permite vender a mercado con price=0 ("sell at market").
+        sell_result = await self.connector.sell(contract_id, 0.0)
         if sell_result is None:
             return {"success": False, "error": "sell rejected"}
 
@@ -133,14 +124,14 @@ class DerivExecutor:
                 hit_stop = False
                 hit_target = False
 
-                if contract_type == "call":
-                    # Para CALL: stop abajo, target arriba
+                if contract_type in ("call", "multup"):
+                    # Largos (CALL/MULTUP): stop abajo, target arriba
                     if price <= stop:
                         hit_stop = True
                     elif price >= target:
                         hit_target = True
-                else:  # put
-                    # Para PUT: stop arriba, target abajo
+                else:  # put / multdown
+                    # Cortos (PUT/MULTDOWN): stop arriba, target abajo
                     if price >= stop:
                         hit_stop = True
                     elif price <= target:

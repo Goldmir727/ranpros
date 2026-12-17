@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Prueba del conector WebSocket de Deriv.
+"""Prueba del conector WebSocket de Deriv (API Options v1, endpoint público).
 
-Prueba varios endpoints de Deriv para encontrar uno que responda desde esta red.
+No envía órdenes: solo conecta, lee datos y pide una cotización (proposal).
 """
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import sys
 import time
@@ -15,7 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from modules.deriv_connector import DerivConnector, WS_URL  # noqa: E402
+from modules.deriv_connector import DerivConnector, WS_URL_PUBLIC  # noqa: E402
+from modules.deriv_signal_mapper import SignalMapper  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -23,75 +23,60 @@ logging.basicConfig(
 )
 logger = logging.getLogger("test_deriv")
 
-ENDPOINTS = [
-    "wss://ws.derivws.com/websockets/v3?app_id=1089",
-    "wss://ws.binaryws.com/websockets/v3?app_id=1089",
-    "wss://frontend.derivws.com/websockets/v3?app_id=1089",
-]
-
-
-async def try_endpoint(url: str) -> bool:
-    """Intenta conectar a un endpoint y obtener un tick de CRASH500."""
-    print(f"\n{'='*60}")
-    print(f"  Probando: {url}")
-    print(f"{'='*60}")
-
-    import websockets
-
-    try:
-        async with websockets.connect(url, open_timeout=10) as ws:
-            print("  [OK] Conectado al WebSocket")
-
-            # Ping: solicitar activo_symbols breve
-            await ws.send(json.dumps({"active_symbols": "brief", "product_type": "basic"}))
-            raw = await asyncio.wait_for(ws.recv(), timeout=10)
-            data = json.loads(raw)
-
-            if "error" in data:
-                print(f"  [ERROR] Respuesta: {data['error']}")
-                return False
-
-            symbols = data.get("active_symbols", [])
-            crash500 = [s for s in symbols if "CRASH500" in s.get("symbol", "")]
-            print(f"  [OK] Total activos: {len(symbols)}")
-            if crash500:
-                print(f"  [OK] CRASH500 encontrado: {crash500[0]}")
-            else:
-                print(f"  [WARN] CRASH500 no en la lista breve")
-
-            # Probar obtener tick de CRASH500
-            await ws.send(json.dumps({"ticks": "CRASH500", "subscribe": 1}))
-            raw = await asyncio.wait_for(ws.recv(), timeout=10)
-            tick_data = json.loads(raw)
-
-            if "error" in tick_data:
-                print(f"  [WARN] Tick error: {tick_data['error']}")
-            else:
-                tick = tick_data.get("tick", {})
-                print(f"  [OK] Tick CRASH500: bid={tick.get('bid')} ask={tick.get('ask')} "
-                      f"epoch={tick.get('epoch')}")
-
-            # Desuscribirse
-            await ws.send(json.dumps({"forget": "CRASH500"}))
-            return True
-
-    except Exception as exc:  # noqa: BLE001
-        print(f"  [ERROR] {type(exc).__name__}: {exc}")
-        return False
-
 
 async def main() -> None:
-    print("Probando conectividad a endpoints de Deriv...")
-    print(f"Endpoint por defecto del modulo: {WS_URL}")
+    print(f"Endpoint público: {WS_URL_PUBLIC}")
+    connector = DerivConnector()
+    if not await connector.connect():
+        print("ERROR: no se pudo conectar")
+        return
 
-    for url in ENDPOINTS:
-        ok = await try_endpoint(url)
-        if ok:
-            print(f"\n>>> ENDPOINT FUNCIONA: {url}")
-            break
-        await asyncio.sleep(1)
-    else:
-        print("\n>>> NINGUN ENDPOINT RESPONDE. HTTP 520 o bloqueo de red.")
+    try:
+        symbols = await connector.active_symbols()
+        if symbols:
+            names = {s.get("underlying_symbol") for s in symbols}
+            wanted = {"BOOM500", "BOOM1000", "CRASH500", "CRASH1000", "BOOM300N", "CRASH300N"}
+            print(f"[OK] active_symbols: {len(symbols)}; presentes: {sorted(wanted & names)}")
+            print(f"[INFO] faltan: {sorted(wanted - names)}")
+
+        tick = await connector.get_tick("CRASH500")
+        if tick:
+            print(f"[OK] tick CRASH500: bid={tick.get('bid')} ask={tick.get('ask')} epoch={tick.get('epoch')}")
+        else:
+            print("[ERROR] sin tick")
+
+        now = int(time.time())
+        candles = await connector.get_candles("CRASH500", now - 3600, now, 60)
+        print(f"[{'OK' if candles else 'ERROR'}] candles M1 última hora: {len(candles or [])}")
+        if candles:
+            print(f"     última: {candles[-1]}")
+
+        # Cotización (proposal): NO compra nada
+        mapper = SignalMapper()
+        contract = mapper.map_signal({
+            "symbol": "Crash 500 Index",
+            "direction": "BUY",
+            "suggested_price": tick["quote"] if tick else 3000.0,
+            "sl": (tick["quote"] if tick else 3000.0) - 5.0,
+            "tp": (tick["quote"] if tick else 3000.0) + 10.0,
+            "probability": 0.4,
+            "risk_amount": 10.0,
+            "horizon": 15,
+        })
+        if contract is None:
+            print("[ERROR] mapper rechazó la señal de prueba")
+        else:
+            req = contract.to_api_dict()
+            print(f"[INFO] proposal request: {req}")
+            proposal = await connector.proposal(req)
+            if proposal:
+                print(f"[OK] proposal: id={proposal.get('id')} ask={proposal.get('ask_price')} "
+                      f"spot={proposal.get('spot')} longcode={str(proposal.get('longcode'))[:100]}")
+            else:
+                print("[ERROR] proposal rechazado")
+    finally:
+        await connector.disconnect()
+        print("Desconectado.")
 
 
 if __name__ == "__main__":

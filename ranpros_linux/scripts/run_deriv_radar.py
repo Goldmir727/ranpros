@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from modules.deriv_connector import DerivConnector  # noqa: E402
+from modules.deriv_connector import DerivConnector, WS_URL_PUBLIC  # noqa: E402
 from modules.deriv_executor import DerivExecutor  # noqa: E402
 from modules.deriv_signal_mapper import SignalMapper, contract_to_log_line  # noqa: E402
 
@@ -61,16 +61,25 @@ def _env_bool(name: str, default: bool = False) -> bool:
 async def connect_with_retry(
     connector: DerivConnector,
     retry_seconds: int = 30,
+    account_id: str | None = None,
+    token: str | None = None,
+    environment: str = "demo",
 ) -> bool:
     """Intenta conectar a Deriv reintentando con backoff fijo.
 
-    Mantener el proceso vivo evita que el contenedor entre en crash-loop
-    cuando la red del host bloquea la API (p. ej. HTTP 520).
+    - Si hay account_id + token: conexión autenticada (OTP) demo/real.
+    - Si no: WebSocket público (solo datos, sin capacidad de operar).
+
+    Mantener el proceso vivo evita que el contenedor entre en crash-loop.
     """
     attempt = 0
     while True:
         attempt += 1
-        if await connector.connect():
+        if account_id and token:
+            ok = await connector.connect_account(account_id, token, environment)
+        else:
+            ok = await connector.connect()
+        if ok:
             return True
         logger.error(
             "No se pudo conectar a Deriv (intento %d). Reintento en %ds...",
@@ -84,14 +93,25 @@ async def main() -> None:
     logger.info("Iniciando RanProS Linux / Deriv...")
 
     app_id = _env_int("DERIV_APP_ID", 1089)
-    ws_url = os.getenv("DERIV_WS_URL", "wss://ws.derivws.com/websockets/v3")
+    ws_url = os.getenv("DERIV_WS_URL", WS_URL_PUBLIC)
     execute_enabled = _env_bool("EXECUTE_ENABLED", False)
+    account_id = os.getenv("DERIV_ACCOUNT_ID", "").strip() or None
+    token = os.getenv("DERIV_TOKEN", "").strip() or None
+    environment = os.getenv("DERIV_ENVIRONMENT", "demo").strip().lower()
 
-    connector = DerivConnector(app_id=app_id)
-    connector.ws_url = ws_url  # permitir override por variable de entorno
+    connector = DerivConnector(app_id=app_id, ws_url=ws_url)
 
-    await connect_with_retry(connector, _env_int("RECONNECT_SECONDS", 30))
-    logger.info("Conectado a Deriv WebSocket (%s)", ws_url)
+    await connect_with_retry(
+        connector,
+        _env_int("RECONNECT_SECONDS", 30),
+        account_id=account_id,
+        token=token,
+        environment=environment,
+    )
+    logger.info(
+        "Conectado a Deriv (%s)",
+        f"cuenta {account_id} [{environment}]" if account_id and token else "WebSocket público",
+    )
 
     executor = DerivExecutor(connector)
     mapper = SignalMapper(
@@ -99,6 +119,7 @@ async def main() -> None:
         max_amount=_env_float("MAX_AMOUNT", 100.0),
         min_amount=_env_float("MIN_AMOUNT", 0.35),
         default_duration_minutes=_env_int("DEFAULT_DURATION_MINUTES", 60),
+        multiplier=_env_int("DERIV_MULTIPLIER", 100),
     )
 
     # Señal de ejemplo para validar la tubería señal -> contrato.

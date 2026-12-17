@@ -17,7 +17,8 @@ COPY . .
 
 # Variables de entorno por defecto (sobrescribibles en Coolify)
 ENV DERIV_APP_ID=1089
-ENV DERIV_WS_URL=wss://ws.derivws.com/websockets/v3
+ENV DERIV_WS_URL=wss://api.derivws.com/trading/v1/options/ws/public
+ENV DERIV_MULTIPLIER=100
 ENV MIN_PROBABILITY=0.29
 ENV MAX_AMOUNT=100.0
 ENV MIN_AMOUNT=0.35

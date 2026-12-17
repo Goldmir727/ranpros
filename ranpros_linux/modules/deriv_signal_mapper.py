@@ -13,14 +13,22 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 # Mapeo de símbolos MT5 -> identificadores de Deriv (synthetic indices)
+# Nota (API Options v1, 2026): Boom/Crash 300 pasaron a llamarse BOOM300N / CRASH300N
 SYMBOL_MAP_DERIV: dict[str, str] = {
     "Boom 500 Index": "BOOM500",
     "Boom 1000 Index": "BOOM1000",
     "Crash 500 Index": "CRASH500",
     "Crash 1000 Index": "CRASH1000",
-    "Boom 300 Index": "BOOM300",
-    "Crash 300 Index": "CRASH300",
+    "Boom 300 Index": "BOOM300N",
+    "Crash 300 Index": "CRASH300N",
 }
+
+# En la API v1 los índices Boom/Crash solo ofrecen ACCU, MULTUP y MULTDOWN.
+# Los binarios CALL/PUT solo existen en índices de volatilidad (R_*, 1HZ*).
+MULTIPLIER_ONLY_PREFIXES = ("BOOM", "CRASH")
+
+# Multiplicador por defecto para contratos MULTUP/MULTDOWN (rango 100-400)
+DEFAULT_MULTIPLIER = 100
 
 # Umbral validado del modelo causal
 MIN_PROBABILITY = 0.29
@@ -47,26 +55,35 @@ class DerivContract:
     probability: float     # P(win) del modelo
     created_at: str        # ISO UTC
     currency: str = "USD"  # divisa de la cuenta/apuesta
+    multiplier: int = DEFAULT_MULTIPLIER  # solo MULTUP/MULTDOWN
+
+    @property
+    def is_long(self) -> bool:
+        return self.contract_type in ("call", "multup")
 
     def to_api_dict(self) -> dict[str, Any]:
-        """Devuelve el diccionario listo para la propuesta de Deriv.
+        """Devuelve el diccionario listo para la propuesta de Deriv (API v1).
 
-        Notas de la API:
-        - `contract_type` debe ir en MAYÚSCULAS ("CALL" / "PUT").
+        - `underlying_symbol` (no `symbol`) es el campo que espera la API v1.
+        - `contract_type` va en MAYÚSCULAS ("CALL"/"PUT"/"MULTUP"/"MULTDOWN").
         - `basis: "stake"` indica que `amount` es el importe arriesgado.
-        - En contratos CALL/PUT vanilla no se envía `barrier`; la barrera
-          del modelo (SL/TP) se gestiona en el executor.
+        - MULTUP/MULTDOWN no llevan duración; CALL/PUT sí.
+        - No se envía `barrier`: el SL/TP se gestiona en el executor.
         """
-        return {
+        payload: dict[str, Any] = {
             "proposal": 1,
-            "symbol": self.symbol,
+            "underlying_symbol": self.symbol,
             "contract_type": self.contract_type.upper(),
             "amount": round(self.amount, 2),
             "basis": "stake",
             "currency": self.currency,
-            "duration": self.duration,
-            "duration_unit": self.duration_unit,
         }
+        if self.contract_type.startswith("mult"):
+            payload["multiplier"] = int(self.multiplier)
+        else:
+            payload["duration"] = self.duration
+            payload["duration_unit"] = self.duration_unit
+        return payload
 
 
 class SignalMapper:
@@ -78,11 +95,13 @@ class SignalMapper:
         max_amount: float = MAX_AMOUNT_DEFAULT,
         min_amount: float = MIN_AMOUNT_DEFAULT,
         default_duration_minutes: int = 60,
+        multiplier: int = DEFAULT_MULTIPLIER,
     ):
         self.min_probability = min_probability
         self.max_amount = max_amount
         self.min_amount = min_amount
         self.default_duration_minutes = default_duration_minutes
+        self.multiplier = multiplier
 
     def symbol_to_deriv(self, symbol_mt5: str) -> Optional[str]:
         """Devuelve el identificador de Deriv para un símbolo MT5."""
@@ -124,11 +143,19 @@ class SignalMapper:
         if direction == "BUY":
             if not (sl < entry < tp):
                 return None
-            contract_type = "call"
+            long_side = True
         else:  # SELL
             if not (tp < entry < sl):
                 return None
-            contract_type = "put"
+            long_side = False
+
+        # Producto según el símbolo:
+        # - Boom/Crash: solo MULTUP (alcista) / MULTDOWN (bajista), sin duración.
+        # - Índices de volatilidad: CALL / PUT binario con duración.
+        if symbol_deriv.startswith(MULTIPLIER_ONLY_PREFIXES):
+            contract_type = "multup" if long_side else "multdown"
+        else:
+            contract_type = "call" if long_side else "put"
 
         # 5. Duración
         horizon = int(signal.get("horizon", self.default_duration_minutes))
@@ -155,6 +182,7 @@ class SignalMapper:
             risk_amount=risk_amount,
             probability=probability,
             created_at=datetime.now(timezone.utc).isoformat(),
+            multiplier=self.multiplier,
         )
 
 

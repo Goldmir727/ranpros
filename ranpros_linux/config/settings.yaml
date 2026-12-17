@@ -9,7 +9,7 @@ symbols:
 
 deriv:
   app_id: 1089
-  ws_url: "wss://ws.derivws.com/websockets/v3"
+  ws_url: "wss://api.derivws.com/trading/v1/options/ws/public"
 
 execution:
   min_probability: 0.29          # umbral validado del modelo causal

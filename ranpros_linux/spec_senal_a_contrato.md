@@ -12,21 +12,31 @@ El modelo causal (`logistic_causal_v1`) genera señales con geometría MT5:
 - `risk_amount`: monto en dólares a riesgo
 - `horizon`: barras esperadas hasta salida
 
-Deriv (synthetic indices) no opera con órdenes de mercado + SL/TP del broker. Opera con **contratos** (CALL / PUT, barreras, duración, monto). No existe stop loss automático del broker.
+> **Actualización API Deriv Options v1 (2026-12):**
+> - Endpoint: `wss://api.derivws.com/trading/v1/options/ws/public` (datos/cotización)
+>   y conexión autenticada vía OTP (`POST /trading/v1/options/accounts/{id}/otp`).
+> - El campo de símbolo es `underlying_symbol` (no `symbol`).
+> - Los índices **Boom/Crash ya no ofrecen CALL/PUT binario**; solo `ACCU`,
+>   `MULTUP` y `MULTDOWN` (multiplicadores 100–400, sin duración).
+> - CALL/PUT binario solo existe en índices de volatilidad (`R_*`, `1HZ*`).
+
+Deriv no opera con órdenes de mercado + SL/TP del broker. Opera con **contratos**
+(multiplicador o CALL/PUT, monto, duración). No existe stop loss automático del broker.
 
 ## Traducción campo a campo
 
 | Campo señal (modelo) | Campo contrato Deriv | Valor / derivada |
 |---|---|---|
-| `direction` = "BUY" | `contract_type` | `"call"` |
-| `direction` = "SELL" | `contract_type` | `"put"` |
+| `direction` = "BUY" | `contract_type` | Boom/Crash: `"multup"`; volatilidad: `"call"` |
+| `direction` = "SELL" | `contract_type` | Boom/Crash: `"multdown"`; volatilidad: `"put"` |
 | `suggested_price` | `entry_spot` / `barrier` | Precio de referencia del contrato |
 | `sl` | `stop_barrier` | Nivel de invalidación. El executor lo monitorea y cierra si se toca |
 | `tp` | `target_barrier` | Nivel de objetivo. Si se toca, se cierra con ganancia |
-| `horizon` (bars) | `duration` | `horizon * 60` segundos (M1) o en ticks según liquidez |
-| `risk_amount` | `amount` | Monto de apuesta. Ajustado por `point` y `contract_size` del símbolo Deriv |
+| `horizon` (bars) | `duration` | Solo para CALL/PUT: `horizon * 60` segundos. MULTUP/MULTDOWN no llevan duración |
+| `risk_amount` | `amount` | Monto de apuesta (stake). Ajustado por `point` y `contract_size` del símbolo Deriv |
+| — | `multiplier` | Multiplicador para MULTUP/MULTDOWN (por defecto 100; rango 100–400) |
 | `probability` | filtro de entrada | Solo ejecutar si `probability >= 0.29` (umbral validado) |
-| `symbol` (ej. "Crash 500 Index") | `symbol` Deriv | `"CRASH500"` (mapeo necesario) |
+| `symbol` (ej. "Crash 500 Index") | `underlying_symbol` | `"CRASH500"` (mapeo necesario) |
 
 ## Lógica de ejecución en Deriv
 

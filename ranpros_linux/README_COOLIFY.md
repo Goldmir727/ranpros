@@ -2,23 +2,25 @@
 
 Coolify ejecuta contenedores Docker dentro de tu VPS Ubuntu de Hostinger. Esta guía asume que ya tienes Coolify instalado y funcionando.
 
-## ⚠️ Prerrequisito crítico: conectividad a Deriv
+## ⚠️ Endpoint de Deriv (API Options v1)
 
-Desde el VPS Hostinger, la API WebSocket de Deriv devuelve **HTTP 520** (bloqueo de red). Coolify no puede solucionar esto por sí solo. Antes de desplegar:
+El endpoint antiguo `wss://ws.derivws.com/websockets/v3` fue retirado y devuelve
+**HTTP 520** (Cloudflare). El conector usa ahora el endpoint vigente:
 
-1. Verifica que el VPS pueda alcanzar `wss://ws.derivws.com`:
-   ```bash
-   python3 -c "
-   import websockets, asyncio
-   async def test():
-       try:
-           async with websockets.connect('wss://ws.derivws.com/websockets/v3?app_id=1089', open_timeout=10) as ws:
-               print('CONECTADO')
-       except Exception as e:
-                   print('ERROR:', type(e).__name__, e)
-   asyncio.run(test())
-   ```
-2. Si da HTTP 520, necesitas un **proxy saliente** o **VPN** en el VPS, o hablar con Hostinger para que libere el tráfico a Deriv.
+- Público (datos/cotización): `wss://api.derivws.com/trading/v1/options/ws/public`
+- Cuenta demo/real: `POST https://api.derivws.com/trading/v1/options/accounts/{accountId}/otp`
+  con `Authorization: Bearer <DERIV_TOKEN>` + `Deriv-App-ID` → devuelve URL `wss://.../ws/demo?otp=...`
+
+Prueba rápida desde el contenedor:
+
+```bash
+docker exec "$(docker ps --format '{{.Names}}' --filter name=ranpros-deriv-radar | head -n1)" \
+  python scripts/test_deriv_connector.py
+```
+
+Importante: en la API v1 los índices Boom/Crash solo ofrecen `ACCU`, `MULTUP`
+y `MULTDOWN` (no CALL/PUT binario); por eso el mapper traduce BUY→`MULTUP` y
+SELL→`MULTDOWN` con multiplicador (100–400, sin duración).
 
 ## Paso 1: Subir el código al VPS
 
@@ -60,7 +62,11 @@ En la UI de Coolify, en el servicio creado, agrega estas variables (reemplaza lo
 | Variable | Valor ejemplo | Descripción |
 |---|---|---|
 | `DERIV_APP_ID` | `1089` | App ID de Deriv |
-| `DERIV_WS_URL` | `wss://ws.derivws.com/websockets/v3` | URL del WebSocket |
+| `DERIV_WS_URL` | `wss://api.derivws.com/trading/v1/options/ws/public` | URL del WebSocket público |
+| `DERIV_ACCOUNT_ID` | (vacío) | Cuenta demo/real para conectar vía OTP |
+| `DERIV_TOKEN` | (vacío) | Personal Access Token (secreto, solo en Coolify) |
+| `DERIV_ENVIRONMENT` | `demo` | `demo` o `real` |
+| `DERIV_MULTIPLIER` | `100` | Multiplicador para MULTUP/MULTDOWN (100–400) |
 | `MIN_PROBABILITY` | `0.29` | Umbral validado del modelo causal |
 | `MAX_AMOUNT` | `100.0` | Monto máximo por contrato (USD) |
 | `MIN_AMOUNT` | `0.35` | Monto mínimo por contrato (USD) |
@@ -92,7 +98,7 @@ En los logs de Coolify deberías ver algo como:
 
 ```
 2026-12-16 21:30:00 | INFO     | deriv_connector | Conectado a Deriv WebSocket
-2026-12-16 21:30:01 | INFO     | run_deriv_radar | Modo seguro (EXECUTE_ENABLED=false). Contrato calculado: CRASH500 CALL ...
+2026-12-16 21:30:01 | INFO     | run_deriv_radar | Modo seguro (EXECUTE_ENABLED=false). Contrato calculado: CRASH500 MULTUP ...
 2026-12-16 21:30:02 | INFO     | run_deriv_radar | Radar en ejecución. Ctrl+C para detener.
 ```
 
