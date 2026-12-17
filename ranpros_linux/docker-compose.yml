@@ -15,7 +15,7 @@ services:
       - MIN_AMOUNT=1.0
       - DERIV_ENVIRONMENT=demo
       - DERIV_USE_SERVER_SL=true
-      - DERIV_ALLOW_LOCAL_STOP=false
+      - DERIV_ALLOW_LOCAL_STOP=true
       - DERIV_SL_FALLBACK_ATR=0.5
       - RISK_AMOUNT_USD=50.0
       - HISTORY_BARS=700
@@ -24,7 +24,7 @@ services:
       - STOP_POLL_SECONDS=2
       - RISK_PER_TRADE_PCT=0.5
       - MAX_OPEN_CONTRACTS=1
-      - EXECUTE_ENABLED=false
+      - EXECUTE_ENABLED=true
       - RECONNECT_SECONDS=30
       - LOG_LEVEL=INFO
       # Dashboard web: no arranca hasta definir DASHBOARD_PASSWORD en Coolify
