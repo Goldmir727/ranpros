@@ -301,6 +301,34 @@ async def scan_once(
 
             line = contract_to_log_line(contract)
             if execute_enabled:
+                # Filtrado previo: evitar enviar una orden que Deriv rechazará
+                # porque stop_loss/take_profit están por debajo del mínimo del servidor.
+                try:
+                    limits = await executor.validate_server_limits(contract)
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning(
+                        "%s: no se pudieron validar límites de servidor: %s",
+                        symbol, exc,
+                    )
+                    limits = {"ok": True}
+
+                if not limits.get("ok", True):
+                    detail = str(limits.get("detail") or "stop/target por debajo del mínimo de Deriv")
+                    reasons["server_sl_below_minimum"] = (
+                        reasons.get("server_sl_below_minimum", 0) + 1
+                    )
+                    if state is not None:
+                        state.add_signal(_make_signal_record(
+                            signal, contract, deriv_symbol,
+                            status="rejected", detail=detail,
+                        ))
+                    logger.warning(
+                        "%s: orden automática rechazada antes de enviar (SL/TP bajo mínimo Deriv): %s",
+                        symbol, detail,
+                    )
+                    last_signal_by_symbol[symbol] = now
+                    continue
+
                 sig_state = None
                 if state is not None:
                     sig_state = state.add_signal(_make_signal_record(
