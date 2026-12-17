@@ -60,4 +60,13 @@ ranpros_linux/
   permite. Si el SL del modelo es más ajustado que el mínimo, el contrato se
   rechaza por defecto (`DERIV_ALLOW_LOCAL_STOP=false`); activar solo si se
   acepta depender del monitor local (riesgo de spikes).
+- En velas Boom/Crash de Deriv v1 la mecha opuesta suele ser 0 (velas
+  monótonas), por lo que `risk_dist_atr = 0` y el SL estricto no se puede
+  calcular. `DERIV_SL_FALLBACK_ATR` (por defecto `0.5`) define un piso:
+  `SL = max(risk_dist_atr, fallback) * ATR`. Solo afecta la geometría SL/TP;
+  las 30 features que recibe el modelo no se alteran. Con `0` se vuelve al
+  comportamiento estricto.
+- Las probabilidades del modelo sobre velas de Deriv siguen siendo
+  out-of-distribution respecto al entrenamiento MT5; no habilitar
+  `EXECUTE_ENABLED=true` sin validar antes edge y costes con velas Deriv.
 - El umbral de probabilidad se mantiene en `0.29` (validado).

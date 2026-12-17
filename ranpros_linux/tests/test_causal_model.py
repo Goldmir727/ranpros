@@ -39,6 +39,22 @@ def _synth_candles(n: int = 320, start: int = 1797504000) -> list[dict]:
     return rows
 
 
+def _synth_candles_sin_mecha(n: int = 320, start: int = 1797504000) -> list[dict]:
+    start = (start // 900) * 900
+    rows = []
+    for i in range(n):
+        o = 100.0 + i * 0.05
+        c = o + 0.8  # alcista monotona: open=low, close=high (como Deriv)
+        rows.append({
+            "time": start + i * 60,
+            "open": o,
+            "high": c,
+            "low": o,
+            "close": c,
+        })
+    return rows
+
+
 class _StubModel:
     threshold = VALIDATED_THRESHOLD
     rr = 1.5
@@ -136,17 +152,7 @@ class CandleAndSignalTests(unittest.TestCase):
         self.assertAlmostEqual(d["probability"], 0.28)
 
     def test_evaluate_symbol_velas_sin_mecha_reporta_prob_y_sl_invalido(self):
-        start = (1797504000 // 900) * 900
-        # Velas alcistas monotonas (open=low, close=high): como las velas
-        # Crash/Boom de Deriv, sin mecha opuesta => risk_dist_atr = 0.
-        candles = []
-        for i in range(320):
-            o = 100.0 + i * 0.05
-            c = o + 0.8
-            candles.append({
-                "time": start + i * 60,
-                "open": o, "high": c, "low": o, "close": c,
-            })
+        candles = _synth_candles_sin_mecha()
         now = candles[-1]["time"] + 60 + 5
         d = evaluate_symbol(
             candles, "Crash 500 Index", _StubModel(0.55), 0.20,
@@ -155,6 +161,40 @@ class CandleAndSignalTests(unittest.TestCase):
         self.assertIsNone(d["signal"])
         self.assertEqual(d["reason"], "invalid_sl_distance")
         self.assertEqual(d["probability"], 0.55)
+
+    def test_evaluate_symbol_usa_fallback_atr_si_no_hay_mecha(self):
+        candles = _synth_candles_sin_mecha()
+        now = candles[-1]["time"] + 60 + 5
+        d = evaluate_symbol(
+            candles, "Crash 500 Index", _StubModel(0.55), 0.20,
+            entry=120.0, now=now, sl_fallback_atr=0.5,
+        )
+        self.assertIsNotNone(d["signal"], d["reason"])
+        self.assertEqual(d["reason"], "signal")
+        self.assertEqual(d["sl_source"], "atr_fallback")
+        self.assertAlmostEqual(d["effective_risk_dist_atr"], 0.5)
+        self.assertAlmostEqual(d["risk_dist_atr"], 0.0)
+        s = d["signal"]
+        self.assertEqual(s["sl_source"], "atr_fallback")
+        self.assertAlmostEqual(s["sl_distance"], 0.5 * s["atr_m1"], places=9)
+        self.assertAlmostEqual(s["tp_distance"], s["sl_distance"] * 1.5, places=9)
+        self.assertAlmostEqual(s["sl"], 120.0 - s["sl_distance"], places=9)
+        self.assertAlmostEqual(s["tp"], 120.0 + s["tp_distance"], places=9)
+
+    def test_evaluate_symbol_respeta_mecha_si_supera_el_fallback(self):
+        candles = _synth_candles()
+        now = candles[-1]["time"] + 60 + 5
+        d = evaluate_symbol(
+            candles, "Crash 500 Index", _StubModel(0.55), 0.20,
+            entry=105.0, now=now, sl_fallback_atr=0.05,
+        )
+        self.assertIsNotNone(d["signal"], d["reason"])
+        self.assertEqual(d["sl_source"], "wick")
+        self.assertGreater(d["risk_dist_atr"], 0.05)
+        self.assertAlmostEqual(d["effective_risk_dist_atr"], d["risk_dist_atr"])
+        self.assertAlmostEqual(
+            d["signal"]["sl_distance"], d["risk_dist_atr"] * d["signal"]["atr_m1"], places=9
+        )
 
     def test_evaluate_symbol_rejects_stale_bar(self):
         candles = _synth_candles()

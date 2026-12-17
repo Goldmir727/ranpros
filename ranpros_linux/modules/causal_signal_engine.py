@@ -75,11 +75,17 @@ def evaluate_symbol(
     risk_amount: float = 50.0,
     now: float | None = None,
     max_bar_age_seconds: float = 120.0,
+    sl_fallback_atr: float = 0.0,
 ) -> dict[str, Any]:
     """Evalua un simbolo en la ultima vela M1 cerrada.
 
+    `sl_fallback_atr` define un piso de distancia de stop en unidades de ATR
+    (`SL = max(risk_dist_atr, sl_fallback_atr) * ATR`). Con 0 se usa solo la
+    mecha de la vela (comportamiento estricto). No modifica las features que
+    recibe el modelo.
+
     Devuelve un diccionario con `signal` (dict o None) y diagnosticos
-    (`reason`, `probability`, `bar_time`, `direction`).
+    (`reason`, `probability`, `bar_time`, `direction`, `sl_source`, ...).
     """
     now = time.time() if now is None else float(now)
     diagnostics: dict[str, Any] = {
@@ -89,6 +95,10 @@ def evaluate_symbol(
         "probability": None,
         "bar_time": None,
         "direction": None,
+        "sl_source": None,
+        "risk_dist_atr": None,
+        "effective_risk_dist_atr": None,
+        "sl_distance": None,
     }
     if not candles:
         diagnostics["reason"] = "no_candles"
@@ -124,7 +134,19 @@ def evaluate_symbol(
         return diagnostics
 
     atr = float(latest["atr"])
-    sl_distance = float(latest["risk_dist_atr"]) * atr
+    raw_risk_dist = float(latest["risk_dist_atr"])
+    fallback = max(0.0, float(sl_fallback_atr))
+    if fallback > 0.0 and raw_risk_dist < fallback:
+        effective_risk_dist = fallback
+        sl_source = "atr_fallback"
+    else:
+        effective_risk_dist = raw_risk_dist
+        sl_source = "wick"
+    sl_distance = effective_risk_dist * atr
+    diagnostics["sl_source"] = sl_source
+    diagnostics["risk_dist_atr"] = raw_risk_dist
+    diagnostics["effective_risk_dist_atr"] = effective_risk_dist
+    diagnostics["sl_distance"] = sl_distance if math.isfinite(sl_distance) else None
     if not math.isfinite(sl_distance) or sl_distance <= 0:
         diagnostics["reason"] = "invalid_sl_distance"
         return diagnostics
@@ -161,7 +183,9 @@ def evaluate_symbol(
         "tp_distance": tp_distance,
         "atr_m1": atr,
         "body_atr_ratio": float(latest["body_atr_ratio"]),
-        "risk_dist_atr": float(latest["risk_dist_atr"]),
+        "risk_dist_atr": raw_risk_dist,
+        "effective_risk_dist_atr": effective_risk_dist,
+        "sl_source": sl_source,
         "signal_bar_time": bar_time,
         "model_version": str(getattr(model, "version", "")),
         "model_sha256": str(getattr(model, "artifact_sha256", "")),

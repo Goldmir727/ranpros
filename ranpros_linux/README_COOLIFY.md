@@ -69,6 +69,7 @@ En la UI de Coolify, en el servicio creado, agrega estas variables (reemplaza lo
 | `DERIV_MULTIPLIER` | `100` | Multiplicador para MULTUP/MULTDOWN (100–400) |
 | `DERIV_USE_SERVER_SL` | `true` | Enviar `limit_order` (SL/TP en USD) para multiplicadores |
 | `DERIV_ALLOW_LOCAL_STOP` | `false` | Si `false`, rechaza contratos cuyo SL sea menor al mínimo de Deriv; si `true`, usa solo monitor local |
+| `DERIV_SL_FALLBACK_ATR` | `0.5` | Piso de SL en ATR: `SL = max(mecha_opuesta, valor) * ATR`. Con `0` solo usa la mecha (estricto) |
 | `MIN_PROBABILITY` | `0.29` | Umbral validado del modelo causal (no cambiar) |
 | `MAX_AMOUNT` | `100.0` | Stake máximo por contrato (USD) |
 | `MIN_AMOUNT` | `1.0` | Stake mínimo por contrato (USD; Deriv exige ≥ 1.00) |
@@ -169,6 +170,11 @@ El contenedor no expone puertos. Se conecta saliente a Deriv por WebSocket.
 
 - `EXECUTE_ENABLED=false` por defecto: el radar solo registra señales.
 - Si `EXECUTE_ENABLED=true` sin `DERIV_TOKEN`, se fuerza modo seguro.
+- `DERIV_SL_FALLBACK_ATR` (por defecto `0.5`) solo define la geometría SL/TP
+  cuando la mecha opuesta es 0 (frecuente en velas Boom/Crash de Deriv); no
+  cambia las features ni el umbral `0.29`. Aun así las probabilidades del
+  modelo sobre velas Deriv son out-of-distribution frente al entrenamiento
+  MT5: no habilitar ejecución sin validar edge y costes antes.
 - Deriv exige un mínimo para `stop_loss`/`take_profit` del servidor que depende
   del símbolo y del stake. Si el SL del modelo es más ajustado, el executor
   rechaza la orden (`DERIV_ALLOW_LOCAL_STOP=false`) en vez de operar sin stop

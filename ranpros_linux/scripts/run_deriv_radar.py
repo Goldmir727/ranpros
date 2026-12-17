@@ -146,6 +146,7 @@ async def scan_once(
     last_bar_by_symbol: dict[str, int],
     last_signal_by_symbol: dict[str, float],
     now: float | None = None,
+    sl_fallback_atr: float = 0.0,
 ) -> dict[str, Any]:
     """Escanea los símbolos una vez (vela M1 cerrada) y devuelve un resumen."""
     now = time.time() if now is None else float(now)
@@ -187,6 +188,7 @@ async def scan_once(
                 tick=tick,
                 risk_amount=risk_amount,
                 now=now,
+                sl_fallback_atr=sl_fallback_atr,
             )
             last_bar_by_symbol[symbol] = last_bar
             evaluated += 1
@@ -206,10 +208,12 @@ async def scan_once(
 
             logger.info(
                 "Señal causal %s (%s): %s prob=%.1f%% conf=%s body=%.3f "
-                "model=%s sha=%s",
+                "sl_src=%s sl_atr=%.3f model=%s sha=%s",
                 symbol, deriv_symbol, signal["direction"],
                 signal["probability"] * 100.0, signal["confidence"],
-                signal["body_atr_ratio"], signal["model_version"],
+                signal["body_atr_ratio"], signal["sl_source"],
+                signal["effective_risk_dist_atr"],
+                signal["model_version"],
                 signal["model_sha256"][:12],
             )
 
@@ -351,10 +355,14 @@ async def main() -> None:
     history_bars = _env_int("HISTORY_BARS", 700)
     cooldown_seconds = _env_int("SIGNAL_COOLDOWN_SECONDS", 300)
     max_open_contracts = _env_int("MAX_OPEN_CONTRACTS", 1)
+    sl_fallback_atr = _env_float("DERIV_SL_FALLBACK_ATR", 0.5)
+    if sl_fallback_atr < 0 or sl_fallback_atr != sl_fallback_atr:
+        logger.warning("DERIV_SL_FALLBACK_ATR inválido; usando 0.5")
+        sl_fallback_atr = 0.5
     logger.info(
-        "Modo: %s | riesgo=%s USD | velas=%d | cooldown=%ds",
+        "Modo: %s | riesgo=%s USD | velas=%d | cooldown=%ds | sl_fallback_atr=%.2f",
         "EJECUCIÓN" if execute_enabled else "seguro (sin órdenes)",
-        risk_amount, history_bars, cooldown_seconds,
+        risk_amount, history_bars, cooldown_seconds, sl_fallback_atr,
     )
 
     last_bar_by_symbol: dict[str, int] = {}
@@ -377,6 +385,7 @@ async def main() -> None:
                     max_open_contracts=max_open_contracts,
                     last_bar_by_symbol=last_bar_by_symbol,
                     last_signal_by_symbol=last_signal_by_symbol,
+                    sl_fallback_atr=sl_fallback_atr,
                 )
             except Exception as exc:  # noqa: BLE001
                 logger.exception("Error en escaneo, reintentando en el próximo minuto: %s", exc)

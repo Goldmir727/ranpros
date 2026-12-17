@@ -17,6 +17,7 @@ execution:
   min_amount: 1.0                # USD mínimo por contrato (Deriv v1)
   multiplier: 100                # multiplicador MULTUP/MULTDOWN (100-400)
   default_duration_minutes: 60   # duración por defecto si no hay horizon
+  sl_fallback_atr: 0.5           # piso de SL en ATR (0 = solo mecha estricta)
   stop_poll_seconds: 2           # frecuencia de monitoreo de SL/TP
 
 risk:
