@@ -1,0 +1,37 @@
+# Configuración RanProS Linux (Deriv API)
+
+symbols:
+  active:
+    - "Boom 500 Index"
+    - "Boom 1000 Index"
+    - "Crash 500 Index"
+    - "Crash 1000 Index"
+
+deriv:
+  app_id: 1089
+  ws_url: "wss://ws.derivws.com/websockets/v3"
+
+execution:
+  min_probability: 0.29          # umbral validado del modelo causal
+  max_amount: 100.0              # USD máximo por contrato
+  min_amount: 0.35               # USD mínimo por contrato (Deriv)
+  default_duration_minutes: 60   # duración por defecto si no hay horizon
+  stop_poll_seconds: 2           # frecuencia de monitoreo de SL/TP
+
+risk:
+  risk_per_trade_pct: 0.5        # % del balance por operación
+  max_open_contracts: 1          # contratos abiertos simultáneos
+
+notifications:
+  email:
+    enabled: false
+    smtp_host: "smtp.gmail.com"
+    smtp_port: 587
+    user: ""
+    password: ""
+    from_addr: ""
+    to_addrs: []
+  telegram:
+    enabled: false
+    bot_token: ""
+    chat_ids: []

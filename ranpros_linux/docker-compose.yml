@@ -1,0 +1,30 @@
+# docker-compose.yml para RanProS Linux / Deriv
+# Coolify puede importar este archivo directamente o usar los valores como referencia.
+
+services:
+  ranpros-deriv-radar:
+    build: .
+    container_name: ranpros-deriv-radar
+    restart: unless-stopped
+    environment:
+      - DERIV_APP_ID=1089
+      - DERIV_WS_URL=wss://ws.derivws.com/websockets/v3
+      - MIN_PROBABILITY=0.29
+      - MAX_AMOUNT=100.0
+      - MIN_AMOUNT=0.35
+      - DEFAULT_DURATION_MINUTES=60
+      - STOP_POLL_SECONDS=2
+      - RISK_PER_TRADE_PCT=0.5
+      - MAX_OPEN_CONTRACTS=1
+      - EXECUTE_ENABLED=false
+      - RECONNECT_SECONDS=30
+      - LOG_LEVEL=INFO
+    # No expone puertos: el bot corre en segundo plano y se conecta a Deriv por WebSocket saliente.
+    # Si necesitas acceder a logs, usa: docker logs ranpros-deriv-radar
+    # Coolify muestra los logs en su interfaz automáticamente.
+    networks:
+      - ranpros-network
+
+networks:
+  ranpros-network:
+    driver: bridge
