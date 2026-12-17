@@ -1,0 +1,4 @@
+# Artefacto del modelo congelado byte a byte: su SHA-256 validado
+# (9797e9452120ab9563d8c590c3ff3fc86d02fc51a055c9d355c32d5dba879ccc)
+# se calculo sobre los bytes originales con CRLF. No normalizar saltos de linea.
+ranpros_linux/config/model_causal_v1.json -text
