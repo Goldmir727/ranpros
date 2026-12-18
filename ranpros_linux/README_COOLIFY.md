@@ -206,6 +206,45 @@ el contenedor sigue vivo reintentando cada `RECONNECT_SECONDS`.
 
 ## Gestión del servicio
 
+### Medición de compatibilidad sin órdenes
+
+1. Configura `COMPATIBILITY_AUDIT_ENABLED=true`, `EXECUTE_ENABLED=false`,
+   `DASHBOARD_MANUAL_EXECUTION=false` y `DERIV_ENVIRONMENT=demo`.
+   El modo de medición bloquea ambas rutas de compra incluso si las dos
+   variables de ejecución están activadas. No cambia SL/TP, stake ni modelo.
+2. Persiste `/app/data` en Coolify si despliegas por Dockerfile; Compose ya
+   declara un volumen. La base es `/app/data/compatibility.sqlite3`.
+   Haz una copia de esa base con el proceso detenido antes de sustituir o
+   eliminar almacenamiento. No borres el volumen al redeplegar.
+3. Redeploy y comprueba el aviso `Medición de compatibilidad activa` y
+   los registros `Compatibilidad ... (sin compra)`.
+4. En la terminal del contenedor ejecuta:
+
+   ```bash
+   python scripts/report_compatibility.py --hours 24
+   ```
+
+   Opcional: `--account DOT95468495`, `--model-sha <SHA completo>` o `--db <ruta>`.
+   Sin `--hours` incluye todo el historial. Devuelve JSON por cuenta, entorno,
+   SHA del modelo y símbolo: compatibles, incompatibles, no verificables,
+   primera/última observación y porcentaje. El porcentaje divide compatibles
+   entre compatibles + incompatibles; las consultas fallidas quedan aparte.
+
+Se registra una observación por cuenta/modelo/símbolo/vela cerrada, antes del
+cooldown y del límite de posiciones, con señal completa, ATR, contrato y
+mínimos. La deduplicación sobrevive a reinicios. Compatible exige mínimos
+explícitos válidos y una propuesta completa aceptada en ese momento: no es
+garantía de aceptación posterior ni de rentabilidad. Se hacen propuestas,
+nunca compras. `unverifiable` no equivale a mínimo incumplido.
+
+Esta primera fase mide únicamente la geometría actual. No amplía stops ni
+prueba operaciones adaptadas. Tras recopilar datos, se elegirá una variante
+congelada y un período posterior independiente para evaluarla en demo.
+Mantén fijos stake, multiplicador, piso ATR y símbolos durante la muestra;
+si cambias esos parámetros, usa otra ruta de base de datos para no mezclar
+experimentos. Antes de redeplegar comprueba en Deriv si quedan posiciones
+abiertas: este registro no sustituye la gestión de contratos existentes.
+
 - **Reiniciar**: Coolify lo hace automáticamente si el contenedor falla (`restart: unless-stopped`).
 - **Actualizar**: Sube los cambios al repositorio y vuelve a desplegar en Coolify.
 - **Logs**: Disponibles en la interfaz de Coolify en tiempo real.

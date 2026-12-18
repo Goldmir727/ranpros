@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import os
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -50,6 +51,7 @@ class DerivExecutor:
         """
         result: dict[str, Any] = {
             "ok": True,
+            "verified": False,
             "sl_min": 0.0,
             "tp_min": 0.0,
             "sl_amount": float(contract.stop_loss_amount),
@@ -75,6 +77,15 @@ class DerivExecutor:
             return result
 
         validation = base_proposal.get("validation_params") or {}
+        try:
+            minima = [float(validation[name]["min"]) for name in ("stop_loss", "take_profit")]
+            if not all(math.isfinite(value) and value >= 0 for value in minima):
+                raise ValueError("mínimos inválidos")
+        except (KeyError, TypeError, ValueError):
+            result["ok"] = False
+            result["detail"] = "mínimos de Deriv ausentes o inválidos; no verificable"
+            return result
+        result["verified"] = True
         sl_min = float((validation.get("stop_loss") or {}).get("min", 0.0) or 0.0)
         tp_min = float((validation.get("take_profit") or {}).get("min", 0.0) or 0.0)
         result["sl_min"] = sl_min

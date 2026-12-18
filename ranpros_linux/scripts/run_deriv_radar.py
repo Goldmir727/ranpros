@@ -53,6 +53,7 @@ from modules.deriv_signal_mapper import (  # noqa: E402
 from modules.manual_execution import ManualExecutionManager  # noqa: E402
 from modules.radar_state import RadarState  # noqa: E402
 from modules.web_dashboard import DashboardServer  # noqa: E402
+from modules.compatibility_audit import CompatibilityAudit  # noqa: E402
 
 
 logging.basicConfig(
@@ -202,6 +203,7 @@ async def scan_once(
     state: RadarState | None = None,
     manual_execution_enabled: bool = False,
     confirm_ttl_seconds: int = 120,
+    compatibility_audit: CompatibilityAudit | None = None,
 ) -> dict[str, Any]:
     """Escanea los símbolos una vez (vela M1 cerrada) y devuelve un resumen."""
     now = time.time() if now is None else float(now)
@@ -284,7 +286,29 @@ async def scan_once(
                 signal["model_sha256"][:12],
             )
 
+            if compatibility_audit is not None:
+                # Observación independiente del cooldown y del límite de posiciones.
+                # Esta rama nunca alcanza execute() ni crea señales confirmables.
+                contract = mapper.map_signal(signal)
+                if contract is None:
+                    reasons["mapper_rejected"] = reasons.get("mapper_rejected", 0) + 1
+                    continue
+                outcome = await compatibility_audit.observe(
+                    signal, contract, connector, executor,
+                    getattr(connector, "environment", None) or "unknown",
+                )
+                if outcome is not None:
+                    reasons[outcome] = reasons.get(outcome, 0) + 1
+                    logger.info("Compatibilidad %s: %s (sin compra)", symbol, outcome)
+                    if state is not None:
+                        state.add_signal(_make_signal_record(
+                            signal, contract, deriv_symbol, status="safe_mode",
+                            detail=f"Observación sin órdenes: {outcome}",
+                        ))
+                continue
+
             if now - last_signal_by_symbol.get(symbol, 0.0) < cooldown_seconds:
+                reasons["cooldown"] = reasons.get("cooldown", 0) + 1
                 logger.info("%s: señal en cooldown (%ds), omitida", symbol, cooldown_seconds)
                 continue
             if (execute_enabled or manual_execution_enabled) and len(executor.list_active()) >= max_open_contracts:
@@ -425,6 +449,15 @@ async def main() -> None:
     app_id = os.getenv("DERIV_APP_ID", DEFAULT_APP_ID).strip() or DEFAULT_APP_ID
     ws_url = os.getenv("DERIV_WS_URL", WS_URL_PUBLIC)
     execute_enabled = _env_bool("EXECUTE_ENABLED", False)
+    compatibility_audit = None
+    if _env_bool("COMPATIBILITY_AUDIT_ENABLED", False):
+        # Fallar al iniciar si no se puede persistir: nunca continuar operando
+        # por accidente cuando el usuario pidió una medición sin órdenes.
+        compatibility_audit = CompatibilityAudit(os.getenv(
+            "COMPATIBILITY_AUDIT_DB", str(ROOT / "data" / "compatibility.sqlite3")
+        ))
+        execute_enabled = False
+        logger.warning("Medición de compatibilidad activa: compras y confirmaciones bloqueadas")
     account_id = os.getenv("DERIV_ACCOUNT_ID", "").strip() or None
     token = os.getenv("DERIV_TOKEN", "").strip() or None
     environment = os.getenv("DERIV_ENVIRONMENT", "demo").strip().lower()
@@ -529,6 +562,8 @@ async def main() -> None:
     dashboard_user = os.getenv("DASHBOARD_USER", "admin").strip() or "admin"
     dashboard_password = os.getenv("DASHBOARD_PASSWORD", "")
     manual_execution_enabled = _env_bool("DASHBOARD_MANUAL_EXECUTION", False)
+    if compatibility_audit is not None:
+        manual_execution_enabled = False
     dashboard_allow_real = _env_bool("DASHBOARD_ALLOW_REAL", False)
     confirm_ttl_seconds = max(10, _env_int("SIGNAL_CONFIRM_TTL_SECONDS", 120))
     cookie_secure = _env_bool("DASHBOARD_COOKIE_SECURE", False)
@@ -572,6 +607,7 @@ async def main() -> None:
         config={
             "environment": environment,
             "execute_enabled": execute_enabled,
+            "compatibility_audit_enabled": compatibility_audit is not None,
             "manual_execution_enabled": manual_execution_enabled,
             "allow_real": dashboard_allow_real,
             "risk_amount": risk_amount,
@@ -664,6 +700,7 @@ async def main() -> None:
                     state=state,
                     manual_execution_enabled=manual_execution_enabled,
                     confirm_ttl_seconds=confirm_ttl_seconds,
+                    compatibility_audit=compatibility_audit,
                 )
                 state.record_scan(
                     result=result,

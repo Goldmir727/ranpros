@@ -286,7 +286,9 @@
     }
 
     dom.balanceValue.textContent = conn.balance === null || conn.balance === undefined ? "—" : fmtMoney(conn.balance);
-    if (cfg.execute_enabled) {
+    if (cfg.compatibility_audit_enabled) {
+      dom.modeValue.textContent = "Medición de compatibilidad · sin órdenes";
+    } else if (cfg.execute_enabled) {
       dom.modeValue.textContent = "Ejecución automática";
     } else if (cfg.manual_execution_enabled || ctrl.manual_execution_enabled) {
       dom.modeValue.textContent = "Confirmación manual";

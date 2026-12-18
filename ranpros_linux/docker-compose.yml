@@ -27,6 +27,8 @@ services:
       - EXECUTE_ENABLED=true
       - RECONNECT_SECONDS=30
       - LOG_LEVEL=INFO
+      - COMPATIBILITY_AUDIT_ENABLED=${COMPATIBILITY_AUDIT_ENABLED:-false}
+      - COMPATIBILITY_AUDIT_DB=/app/data/compatibility.sqlite3
       # Dashboard web: no arranca hasta definir DASHBOARD_PASSWORD en Coolify
       - DASHBOARD_ENABLED=true
       - DASHBOARD_HOST=0.0.0.0
@@ -41,9 +43,14 @@ services:
     # Para probar en local: docker run -p 127.0.0.1:8080:8080 ...
     expose:
       - "8080"
+    volumes:
+      - compatibility-data:/app/data
     networks:
       - ranpros-network
 
 networks:
   ranpros-network:
     driver: bridge
+
+volumes:
+  compatibility-data:
