@@ -162,16 +162,20 @@ async def connect_with_retry(
 ) -> bool:
     """Intenta conectar a Deriv reintentando con backoff fijo.
 
-    - Si hay account_id + token: conexión autenticada (OTP) demo/real.
-    - Si no: WebSocket público (solo datos, sin capacidad de operar).
+    - Con token: conexión autenticada vía OTP; si falta account_id, se descubre.
+    - Sin token: WebSocket público (solo datos, sin capacidad de operar).
 
     Mantener el proceso vivo evita que el contenedor entre en crash-loop.
     """
     attempt = 0
     while True:
         attempt += 1
-        if account_id and token:
-            ok = await connector.connect_account(account_id, token, environment)
+        if token:
+            if not account_id:
+                account_id = await connector.resolve_account(token, environment)
+                if account_id:
+                    logger.info("Cuenta %s autodetectada: %s", environment, account_id)
+            ok = bool(account_id) and await connector.connect_account(account_id, token, environment)
         else:
             ok = await connector.connect()
         if ok:
@@ -216,6 +220,9 @@ async def scan_once(
     details: list[dict[str, Any]] = []
 
     for entry in symbols:
+        if not connector.is_connected:
+            reasons["connection_lost"] = 1
+            break
         symbol = entry["symbol"]
         deriv_symbol = mapper.symbol_to_deriv(symbol)
         if deriv_symbol is None:
@@ -224,10 +231,12 @@ async def scan_once(
             raw = await connector.get_candles(deriv_symbol, start, end, 60)
             if raw is None:
                 logger.warning("%s: sin velas de Deriv", deriv_symbol)
+                reasons["no_candles"] = reasons.get("no_candles", 0) + 1
                 continue
             candles = candles_from_deriv(raw, now=now)
             if not candles:
                 logger.warning("%s: sin velas cerradas", deriv_symbol)
+                reasons["no_candles"] = reasons.get("no_candles", 0) + 1
                 continue
             last_bar = int(candles[-1]["time"])
             if last_bar_by_symbol.get(symbol) == last_bar:
@@ -236,6 +245,7 @@ async def scan_once(
             tick = await connector.get_tick(deriv_symbol)
             if tick is None:
                 logger.warning("%s: sin tick para entrada", deriv_symbol)
+                reasons["no_tick"] = reasons.get("no_tick", 0) + 1
                 continue
 
             diagnostics = evaluate_symbol(
@@ -429,6 +439,8 @@ async def scan_once(
         except Exception as exc:  # noqa: BLE001
             logger.exception("Error evaluando %s: %s", symbol, exc)
 
+    if not connector.is_connected:
+        reasons["connection_lost"] = 1
     reason_text = ", ".join(f"{k}={v}" for k, v in sorted(reasons.items())) or "ninguno"
     logger.info(
         "Escaneo M1: %d símbolos evaluados, %d señales, prob_max=%s, motivos=[%s]",
@@ -511,36 +523,8 @@ async def main() -> None:
     )
 
     connector = DerivConnector(app_id=app_id, ws_url=ws_url)
-
-    # Si hay token pero no account_id, se autodescubre la cuenta demo/real.
-    if token and not account_id:
-        logger.info("Autodescubriendo cuenta Deriv con Deriv-App-ID=%s", app_id)
-        account_id = await connector.resolve_account(token, environment)
-        if account_id:
-            logger.info("Cuenta %s autodetectada: %s", environment, account_id)
-        else:
-            logger.error(
-                "DERIV_TOKEN presente pero no se encontraron cuentas %s activas",
-                environment,
-            )
-
-    await connect_with_retry(
-        connector,
-        _env_int("RECONNECT_SECONDS", 30),
-        account_id=account_id,
-        token=token,
-        environment=environment,
-    )
-    logger.info(
-        "Conectado a Deriv (%s)",
-        f"cuenta {account_id} [{environment}]" if connector.account_id else "WebSocket público",
-    )
-    balance: float | None = None
-    if connector.account_id:
-        bal = await connector.balance()
-        if bal is not None:
-            balance = float(bal)
-            logger.info("Saldo de cuenta %s: %.2f", connector.account_id, bal)
+    retry_seconds = max(1, _env_int("RECONNECT_SECONDS", 30))
+    conn_mode = environment if token else "public"
 
     executor = DerivExecutor(
         connector,
@@ -574,7 +558,7 @@ async def main() -> None:
             "señales se ejecutarán automáticamente; la confirmación manual solo "
             "aplicará a señales pendientes existentes."
         )
-    if manual_execution_enabled and not connector.account_id:
+    if manual_execution_enabled and not token:
         logger.warning(
             "DASHBOARD_MANUAL_EXECUTION=true sin cuenta Deriv autenticada: "
             "las confirmaciones serán rechazadas hasta configurar DERIV_TOKEN."
@@ -622,16 +606,11 @@ async def main() -> None:
             "allow_local_stop": executor.allow_local_stop_fallback,
         },
     )
-    if connector.account_id:
-        conn_mode = "demo" if environment == "demo" else "real"
-    else:
-        conn_mode = "public"
     state.set_connection(
-        connected=connector.is_connected,
+        connected=False,
         mode=conn_mode,
-        account_id=connector.account_id,
+        account_id=account_id if token else None,
         environment=environment,
-        balance=balance,
     )
 
     manager = ManualExecutionManager(
@@ -681,6 +660,30 @@ async def main() -> None:
     try:
         while True:
             state.set_next_scan(None)
+            if not connector.is_connected:
+                state.set_connection(
+                    connected=False, mode=conn_mode,
+                    account_id=connector.account_id, environment=environment,
+                )
+                await connect_with_retry(
+                    connector, retry_seconds, account_id=account_id,
+                    token=token, environment=environment,
+                )
+                account_id = connector.account_id
+                balance = await connector.balance() if account_id else None
+                if connector.is_connected and (not account_id or balance is not None):
+                    state.set_connection(
+                        connected=True, mode=conn_mode, account_id=account_id,
+                        environment=environment, balance=balance,
+                    )
+                    logger.info("Conexión Deriv lista: %s", account_id or "WebSocket público")
+                    if balance is not None:
+                        logger.info("Saldo de cuenta %s: %.2f", account_id, balance)
+                else:
+                    await connector.disconnect()
+                    logger.warning("Sesión Deriv no verificada; reintento en %ds", retry_seconds)
+                    await asyncio.sleep(retry_seconds)
+                    continue
             started = time.perf_counter()
             try:
                 result = await scan_once(
@@ -710,7 +713,7 @@ async def main() -> None:
             except Exception as exc:  # noqa: BLE001
                 logger.exception("Error en escaneo, reintentando en el próximo minuto: %s", exc)
             # Refrescar saldo y contratos activos para el dashboard
-            if connector.account_id:
+            if connector.is_connected and connector.account_id:
                 try:
                     bal = await connector.balance()
                     if bal is not None:
@@ -718,6 +721,14 @@ async def main() -> None:
                 except Exception as exc:  # noqa: BLE001
                     logger.debug("No se pudo refrescar saldo: %s", exc)
             state.set_active_contracts(executor.list_active())
+            if not connector.is_connected:
+                state.set_connection(
+                    connected=False, mode=conn_mode,
+                    account_id=connector.account_id, environment=environment,
+                )
+                logger.warning("Conexión Deriv perdida; reconexión en %ds", retry_seconds)
+                await asyncio.sleep(retry_seconds)
+                continue
             wait_seconds = _seconds_until_next_scan()
             state.set_next_scan(time.time() + wait_seconds)
             await asyncio.sleep(wait_seconds)

@@ -37,9 +37,6 @@ class DerivExecutor:
         self._stop_monitor_task: Optional[asyncio.Task[None]] = None
         self._exec_lock = asyncio.Lock()
 
-    async def ensure_connected(self) -> bool:
-        return await self.connector.connect()
-
     async def validate_server_limits(self, contract: DerivContract) -> dict[str, Any]:
         """Valida si stop_loss/take_profit cumplen los mínimos de Deriv sin enviar orden.
 
@@ -119,7 +116,7 @@ class DerivExecutor:
         3. Registra el contrato activo para monitoreo de SL/TP.
         """
         if not self.connector.is_connected:
-            await self.ensure_connected()
+            return {"success": False, "error": "WebSocket Deriv desconectado"}
 
         if getattr(self.connector, "account_id", None) is None:
             return {
@@ -230,7 +227,10 @@ class DerivExecutor:
                 status = await self.connector.contract_status(contract_id)
             except Exception:  # noqa: BLE001
                 status = None
-            if status is None or str(status.get("status", "")).lower() != "open":
+            if status and (
+                status.get("is_sold") in (1, "1")
+                or status.get("status") in ("sold", "won", "lost", "cancelled")
+            ):
                 # Ya no está abierto en Deriv: cerrar localmente para evitar
                 # reintentos infinitos en el monitor de stop.
                 info["status"] = "closed"
@@ -265,6 +265,8 @@ class DerivExecutor:
             poll_seconds = 2.0
         while True:
             await asyncio.sleep(poll_seconds)
+            if not self.connector.is_connected:
+                continue
             for contract_id, info in list(self._active_contracts.items()):
                 if info["status"] != "open":
                     continue

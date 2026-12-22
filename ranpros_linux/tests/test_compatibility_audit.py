@@ -30,7 +30,7 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
         self.mapper = SignalMapper()
         self.sig = signal()
         self.contract = self.mapper.map_signal(self.sig)
-        self.connector = SimpleNamespace(account_id="DOT1", environment="demo",
+        self.connector = SimpleNamespace(account_id="DOT1", environment="demo", is_connected=True,
             proposal=AsyncMock(return_value={"id": "proposal"}))
         self.executor = SimpleNamespace(validate_server_limits=AsyncMock(
             return_value=dict(ok=True, verified=True)), execute=AsyncMock(),

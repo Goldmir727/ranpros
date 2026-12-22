@@ -85,7 +85,10 @@ class RadarState:
             conn["mode"] = mode
             conn["account_id"] = account_id
             conn["environment"] = environment
-            if balance is not None:
+            if not connected:
+                conn["balance"] = None
+                conn["balance_at"] = None
+            elif balance is not None:
                 conn["balance"] = float(balance)
                 conn["balance_at"] = _utc_iso()
 

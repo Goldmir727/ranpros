@@ -116,6 +116,10 @@ El contenedor obtiene un OTP por REST (`POST .../accounts/{id}/otp`) y se
 conecta a la URL `wss://api.derivws.com/trading/v1/options/ws/demo?otp=...`.
 El OTP dura 120 s y es de un solo uso; si falla, se reintenta cada
 `RECONNECT_SECONDS`.
+Si Deriv avisa `ServerClosing` o cierra el WebSocket durante un escaneo,
+el radar marca el panel como desconectado y vuelve a pedir un OTP para la
+misma cuenta. La reconexión conserva la base de medición y no reenvía compras
+interrumpidas. Las velas que se pierdan durante el corte no se recuperan.
 
 ### Credenciales sensibles (no subir al repo)
 

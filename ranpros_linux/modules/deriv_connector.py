@@ -18,8 +18,12 @@ from typing import Any, Optional
 
 try:
     import websockets
+    from websockets.exceptions import ConnectionClosed
 except ImportError:  # pragma: no cover - permitir importar sin websockets instalado
     websockets = None  # type: ignore[assignment]
+
+    class ConnectionClosed(Exception):
+        pass
 
 API_BASE = "https://api.derivws.com"
 WS_URL_PUBLIC = "wss://api.derivws.com/trading/v1/options/ws/public"
@@ -77,7 +81,7 @@ class DerivConnector:
             self.logger.info("Conectado a Deriv WebSocket (%s)", target.split("?")[0])
             return True
         except Exception as exc:  # noqa: BLE001
-            self.logger.error("Error conectando a Deriv: %s", exc)
+            self.logger.error("Error conectando a Deriv: %s", type(exc).__name__)
             self._websocket = None
             return False
 
@@ -145,7 +149,7 @@ class DerivConnector:
 
         ws_url = (payload.get("data") or {}).get("url") or payload.get("url")
         if not ws_url:
-            self.logger.error("Respuesta OTP sin URL: %s", str(payload)[:300])
+            self.logger.error("Respuesta OTP sin URL")
             return False
 
         ok = await self.connect(ws_url)
@@ -156,12 +160,17 @@ class DerivConnector:
 
     async def disconnect(self) -> None:
         """Cierra la conexión WebSocket."""
-        if self._websocket is not None:
+        async with self._call_lock:
+            await self._disconnect_unlocked()
+
+    async def _disconnect_unlocked(self) -> None:
+        socket = self._websocket
+        self._websocket = None
+        if socket is not None:
             try:
-                await self._websocket.close()
+                await socket.close()
             except Exception:  # noqa: BLE001
                 pass
-            self._websocket = None
 
     @property
     def is_connected(self) -> bool:
@@ -187,20 +196,28 @@ class DerivConnector:
             rid = self._req_seq
             payload = dict(request)
             payload["req_id"] = rid
-            await self._websocket.send(json.dumps(payload))
-
-            loop = asyncio.get_running_loop()
-            deadline = loop.time() + timeout
-            while True:
-                remaining = deadline - loop.time()
-                if remaining <= 0:
-                    raise asyncio.TimeoutError()
-                raw = await asyncio.wait_for(self._websocket.recv(), timeout=remaining)
-                data = json.loads(raw)
-                if data.get("req_id") == rid:
-                    return data
-                if expect_msg_type and data.get("msg_type") == expect_msg_type and data.get("req_id") is None:
-                    return data
+            try:
+                await self._websocket.send(json.dumps(payload))
+                loop = asyncio.get_running_loop()
+                deadline = loop.time() + timeout
+                while True:
+                    remaining = deadline - loop.time()
+                    if remaining <= 0:
+                        raise asyncio.TimeoutError()
+                    raw = await asyncio.wait_for(self._websocket.recv(), timeout=remaining)
+                    data = json.loads(raw)
+                    if (data.get("error") or {}).get("code") == "ServerClosing":
+                        await self._disconnect_unlocked()
+                        return data
+                    if data.get("req_id") == rid:
+                        return data
+                    if expect_msg_type and data.get("msg_type") == expect_msg_type and data.get("req_id") is None:
+                        return data
+            except TimeoutError:
+                raise
+            except (ConnectionClosed, OSError):
+                await self._disconnect_unlocked()
+                raise
 
     # ------------------------------------------------------------------ mercado
     async def get_tick(self, symbol: str) -> Optional[dict[str, Any]]:
