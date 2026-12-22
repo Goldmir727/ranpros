@@ -140,6 +140,8 @@
 
   // ------------------------------------------------------------------ auth
   function showLogin() {
+    $("av-dialog").close();
+    switchView(false);
     stopPolling();
     currentState = null;
     currentCapabilities = null;
@@ -159,6 +161,7 @@
   async function apiFetch(url, options = {}) {
     const opts = { credentials: "same-origin", ...options };
     opts.headers = { ...(options.headers || {}) };
+    if (opts.method === "POST") opts.headers["X-Requested-With"] = "ranpros-dashboard";
     if (opts.body && !opts.headers["Content-Type"]) {
       opts.headers["Content-Type"] = "application/json";
     }
@@ -211,6 +214,111 @@
     showLogin();
   });
 
+  const labels = {
+    compatible: "Compatible al consultar", incompatible: "Incompatible con los mínimos",
+    unverifiable: "Sin verificar", win: "Ganadora", loss: "Perdedora", draw: "Empate",
+    yes: "Sí", no: "No", unknown: "No sé",
+  };
+  let pages = [null], nextPage, generation = 0, lastPage = "", edited, reading = false;
+  function switchView(alerts) {
+    $("radar-view").hidden = alerts;
+    $("alerts").hidden = !alerts;
+    $("radar-tab").setAttribute("aria-pressed", String(!alerts));
+    $("alerts-tab").setAttribute("aria-pressed", String(alerts));
+    pages = [null];
+    loadAlerts(true);
+  }
+  $("radar-tab").onclick = () => switchView(false);
+  $("alerts-tab").onclick = () => switchView(true);
+  $("av-filter").onchange = () => switchView(true);
+  $("av-next").onclick = () => { pages.push(nextPage); loadAlerts(true); };
+  $("av-prev").onclick = () => { pages.pop(); loadAlerts(true); };
+
+  function alertRow(r) {
+    const row = el("article", "av-row");
+    const title = el("div");
+    title.append(el("small", "", fmtDateTime(r.time)), el("strong", "", r.symbol),
+      el("b", "", `${r.direction} · ${r.contract} ×${r.multiplier}`));
+    const check = el("div", r.outcome === "compatible" ? "av-good" : "av-caution", labels[r.outcome]);
+    check.append(el("small", "", `Mín. ${r.currency} · SL ${r.sl_min ?? "—"} · TP ${r.tp_min ?? "—"}`));
+    const prices = el("div", "", `Referencia ${r.reference}`);
+    prices.append(el("strong", "", `SL ${r.sl} · TP ${r.tp}`),
+      el("small", "", `${r.currency} · Stake ${r.stake} · SL ${r.sl_amount} · TP ${r.tp_amount}`));
+    const log = el("div", "", !r.decision ? "Sin registrar" : r.decision === "skipped" ? "No tomada" : "Tomada");
+    if (r.decision === "taken") log.append(el("small", "", `Entrada ${r.entry ?? "—"}`),
+      el("b", "", `${labels[r.result] || "Pendiente"} · TP: ${labels[r.touched] || "Pendiente"}`));
+    const button = el("button", "btn btn-ghost", r.decision ? "Editar" : "Registrar");
+    button.onclick = () => {
+      edited = r;
+      $("av-title").textContent = `${r.symbol} · ${r.direction}`;
+      $("av-info").textContent = `${fmtDateTime(r.time)} · ${labels[r.outcome]}`;
+      $("av-error").textContent = "";
+      $("av-choice").value = r.decision || "";
+      $("av-entry").value = r.entry ?? "";
+      $("av-result").value = r.result || "";
+      $("av-tp").value = r.touched || "";
+      $("av-choice").onchange();
+      $("av-dialog").showModal();
+    };
+    row.append(title, check, prices, log, button);
+    return row;
+  }
+
+  async function loadAlerts(reset = false) {
+    const id = ++generation;
+    reading = false;
+    if (reset) {
+      lastPage = "";
+      $("av-list").replaceChildren();
+      $("av-status").textContent = "Consultando…";
+      $("av-next").disabled = $("av-prev").disabled = true;
+    }
+    if ($("alerts").hidden) return;
+    reading = true;
+    const before = pages.at(-1);
+    try {
+      const data = await apiFetch(`/api/avisador?view=${$("av-filter").value}${before ? `&before=${before}` : ""}`);
+      if (id !== generation || lastPage === JSON.stringify(data)) return;
+      lastPage = JSON.stringify(data);
+      nextPage = data.next;
+      $("av-prev").disabled = pages.length < 2;
+      $("av-next").disabled = !nextPage;
+      $("av-status").textContent = (data.connected ? "" : "Deriv desconectado. ") +
+        (data.items.length ? "Hora local · Compatibilidad al observar la señal. Comprueba los límites actuales en Deriv." : "Sin registros en esta vista.");
+      $("av-list").replaceChildren(...data.items.map(alertRow));
+    } catch (err) {
+      if (id !== generation) return;
+      lastPage = "";
+      $("av-list").replaceChildren();
+      $("av-status").textContent = err.message;
+    } finally {
+      if (id === generation) reading = false;
+    }
+  }
+  $("av-choice").onchange = () => {
+    $("av-fields").hidden = $("av-entry").disabled = $("av-choice").value !== "taken";
+    $("av-warning").hidden = edited.decision !== "taken" || $("av-choice").value !== "skipped";
+  };
+  $("av-cancel").onclick = () => $("av-dialog").close();
+  $("av-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const decision = $("av-choice").value;
+    const taken = decision === "taken";
+    const entry = taken && $("av-entry").value ? $("av-entry").valueAsNumber : null;
+    const body = { key: edited.key, revision: edited.revision, decision, entry,
+      result: (taken && $("av-result").value) || null, touched: (taken && $("av-tp").value) || null };
+    $("av-save").disabled = true;
+    try {
+      await apiFetch("/api/avisador", {method:"POST", body:JSON.stringify(body)});
+      $("av-dialog").close();
+      showToast("Guardado en el diario");
+      loadAlerts();
+    } catch (err) {
+      $("av-error").textContent = err.message;
+      if (err.status === 409) loadAlerts();
+    } finally { $("av-save").disabled = false; }
+  };
+
   dom.refreshBtn.addEventListener("click", () => { loadState(); });
 
   // ------------------------------------------------------------------ polling
@@ -233,6 +341,7 @@
   });
 
   async function loadState() {
+    if (!$("alerts").hidden && !reading) loadAlerts();
     try {
       const data = await apiFetch("/api/state");
       currentCapabilities = data.capabilities || {};

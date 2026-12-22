@@ -1,0 +1,77 @@
+import 'package:avisador/api.dart';
+import 'package:avisador/main.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+class FakeApi extends Api {
+  FakeApi() : super(server('https://example.org'));
+  final row = <String, dynamic>{
+    'symbol': 'Crash 500 Index',
+    'time': 1700000000.0,
+    'outcome': 'incompatible',
+    'key': ['demo', 'sha', 'Crash 500 Index', 120],
+    'revision': 0,
+    'direction': 'BUY',
+    'contract': 'MULTUP',
+    'multiplier': 100,
+    'stake': 50,
+    'reference': 3000,
+    'sl': 2995,
+    'tp': 3007.5,
+    'currency': 'USD',
+  };
+  @override
+  Future<Data> call(String path, [Data? body]) async {
+    if (body != null) {
+      expect(path, 'avisador');
+      row.addAll(body);
+    }
+    return {
+      'items': [row],
+      'account': 'demo',
+      'connected': true,
+    };
+  }
+}
+
+void main() {
+  test('solo origen HTTPS', () {
+    for (final url in [
+      'http://example.org',
+      'https://user:pass@example.org',
+      'https://example.org/foo',
+    ]) {
+      expect(() => server(url), throwsA(isA<ApiError>()));
+    }
+  });
+  testWidgets('decisión y TP independientes', (tester) async {
+    final api = FakeApi();
+    addTearDown(api.close);
+    await tester.pumpWidget(MaterialApp(home: Feed(api)));
+    await tester.pumpAndSettle();
+    expect(find.text('Incompatible con los mínimos'), findsOneWidget);
+    Future<void> tap(String text) async {
+      final target = find.text(text).last;
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Registrar decisión');
+    await tap('Seleccionar');
+    await tap('Tomada');
+    await tester.enterText(find.byType(TextField), '3001,5');
+    for (final pair in [(1, 'Ganadora'), (2, 'No')]) {
+      final target = find.byType(DropdownButtonFormField<String>).at(pair.$1);
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+      await tap(pair.$2);
+    }
+    await tap('Guardar');
+    expect(api.row['result'], 'win');
+    expect(api.row['touched'], 'no');
+    expect(api.row['entry'], 3001.5);
+    await tester.pumpWidget(const SizedBox());
+  });
+}

@@ -71,7 +71,11 @@
       </div>
     </section>
 
-    <main class="layout">
+    <nav class="views" aria-label="Vista del panel">
+      <button id="radar-tab" aria-pressed="true">Radar</button>
+      <button id="alerts-tab" aria-pressed="false">Avisador</button>
+    </nav>
+    <main class="layout" id="radar-view">
       <div class="column-main">
         <section class="panel pending-panel" aria-labelledby="pending-title">
           <div class="panel-head">
@@ -169,6 +173,42 @@
       </aside>
     </main>
 
+    <main id="alerts" hidden>
+      <div class="av-tools">
+        <div><h2>Options demo</h2>Registro manual · No se envían órdenes a Deriv.</div>
+        <select id="av-filter" aria-label="Filtrar señales">
+          <option value="all">Todas las señales</option><option value="compatible">Compatibles</option>
+          <option value="open">Tomadas sin cerrar</option><option value="journal">Diario</option>
+        </select>
+      </div>
+      <p id="av-status" role="status"></p>
+      <div id="av-list"></div>
+      <div class="av-tools">
+        <button id="av-prev" class="btn btn-ghost" disabled>Más recientes</button>
+        <button id="av-next" class="btn btn-ghost" disabled>Anteriores</button>
+      </div>
+    </main>
+    <dialog id="av-dialog" aria-labelledby="av-title">
+      <form id="av-form">
+        <h2 id="av-title"></h2><span id="av-info"></span>
+        <label>Decisión<select id="av-choice" required>
+          <option value="">Seleccionar</option><option value="taken">Tomada</option><option value="skipped">No tomada</option>
+        </select></label>
+        <div id="av-fields">
+          <label>Entrada real (opcional)<input id="av-entry" inputmode="decimal" type="number" min="0" step="any"></label>
+          <label>Resultado<select id="av-result">
+            <option value="">Pendiente</option><option value="win">Ganadora</option><option value="loss">Perdedora</option><option value="draw">Empate</option>
+          </select></label>
+          <label>¿Tocó el TP?<select id="av-tp">
+            <option value="">Pendiente</option><option value="yes">Sí</option><option value="no">No</option><option value="unknown">No sé</option>
+          </select></label>
+        </div>
+        <span id="av-warning" hidden>Se borrarán la entrada y el resultado al guardar.</span>
+        <span id="av-error" role="alert"></span>
+        <div class="av-tools"><button type="button" id="av-cancel" class="btn btn-ghost">Cancelar</button>
+          <button class="btn btn-primary" id="av-save">Guardar</button></div>
+      </form>
+    </dialog>
     <footer class="footer">
       <span>RanProS Radar · sesión local del panel</span>
       <span id="last-update" class="mono">—</span>

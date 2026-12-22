@@ -1,5 +1,7 @@
 """Medición sin compras, deduplicación persistente e informe sin sesgo de cooldown."""
 import sys
+import http.client
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +10,9 @@ from unittest.mock import AsyncMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from modules.compatibility_audit import CompatibilityAudit, compatibility_report
+from modules.avisador import Journal
+from modules.radar_state import RadarState
+from modules.web_dashboard import DashboardServer
 from modules.deriv_executor import DerivExecutor
 from modules.deriv_signal_mapper import SignalMapper
 from scripts.run_deriv_radar import scan_once
@@ -66,6 +71,65 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
     async def test_full_proposal_failure_is_not_compatible(self):
         self.connector.proposal.return_value = None
         self.assertEqual(await self.observe(), "unverifiable")
+
+    async def test_journal_shared_sessions_and_restart(self):
+        await self.observe()
+        state = RadarState()
+        state.set_connection(connected=True, mode="demo", account_id="DOT1", environment="demo")
+        server = DashboardServer(host="127.0.0.1", port=0, password="fixture", state=state,
+                                 loop=None, manager=None, journal=Journal(self.path))
+        self.assertTrue(server.start())
+        self.addCleanup(server.stop)
+        web, phone = [server.authenticate("admin", "fixture") for _ in range(2)]
+
+        def request(session, body=None, header=True, query=""):
+            conn = http.client.HTTPConnection(server.host, server.port, timeout=3)
+            headers = {"Cookie": f"ranpros_session={session}"}
+            if header:
+                headers["X-Requested-With"] = "ranpros-dashboard"
+            conn.request("GET" if body is None else "POST", "/api/avisador"+query,
+                         None if body is None else json.dumps(body), headers)
+            response = conn.getresponse()
+            data = json.loads(response.read())
+            conn.close()
+            return response.status, data
+
+        self.assertEqual(request(None)[0], 401)
+        row = request(web)[1]["items"][0]
+        self.assertIsNone(row["decision"])
+        self.assertEqual(row["contract"], "MULTUP")
+        change = dict(key=row["key"], revision=0, decision="taken", entry=3001.2,
+                      result="win", touched="no")
+        self.assertEqual(request(phone, change, False)[0], 403)
+        for bad in (dict(entry=True), dict(entry=-1), dict(entry=float("nan")),
+                    dict(decision="skipped"), dict(result="sold"), dict(touched=True),
+                    dict(key=["DOT2", *row["key"][1:]]), dict(buy=True)):
+            self.assertEqual(request(phone, {**change, **bad})[0], 400)
+        self.assertEqual(request(phone, change)[0], 200)
+        self.assertEqual(request(web, change)[0], 409)
+        server.journal = Journal(self.path)
+        saved = request(web, query="?view=journal")[1]["items"][0]
+        self.assertEqual((saved["revision"], saved["result"], saved["touched"]), (1, "win", "no"))
+        self.assertFalse(server.journal.page("DOT2")["items"])
+        self.assertEqual(request(web, dict(change, revision=1, decision="skipped",
+                                          entry=None, result=None, touched=None))[0], 200)
+        self.assertEqual(request(phone)[1]["items"][0]["decision"], "skipped")
+        self.assertEqual(compatibility_report(self.path)[0]["compatible"], 1)
+        self.executor.execute.assert_not_awaited()
+
+    async def test_pages_and_filters(self):
+        journal = Journal(self.path)
+        for _ in range(31):
+            self.sig["signal_bar_time"] += 60
+            await self.observe()
+        first = journal.page("DOT1")
+        second = journal.page("DOT1", before=first["next"])
+        self.assertEqual(len(first["items"]), 30)
+        self.assertEqual(len(second["items"]), 1)
+        row = second["items"][0]
+        journal.save("DOT1", dict(key=row["key"], revision=0, decision="taken",
+                                  entry=None, result=None, touched="unknown"))
+        self.assertEqual(journal.page("DOT1", "open")["items"][0]["key"], row["key"])
 
     async def test_missing_minima_not_verified(self):
         self.connector.proposal.return_value = {"id": "p"}

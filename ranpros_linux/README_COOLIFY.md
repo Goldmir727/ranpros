@@ -210,6 +210,30 @@ el contenedor sigue vivo reintentando cada `RECONNECT_SECONDS`.
 
 ## Gestión del servicio
 
+### Avisador y diario compartido
+
+Requiere la medición de la sección siguiente, cuenta Options demo autenticada,
+`DASHBOARD_ENABLED=true`, contraseña nueva en Coolify, dominio HTTPS y
+`DASHBOARD_COOKIE_SECURE=true`. Mantén `DASHBOARD_ALLOW_REAL=false` y
+`DERIV_ALLOW_LOCAL_STOP=false`. Compose arranca por defecto en medición;
+con Dockerfile activa explícitamente `COMPATIBILITY_AUDIT_ENABLED=true`.
+
+En **Avisador**, las observaciones anteriores de la cuenta aparecen sin
+decisión. «Compatible» describe la propuesta en la hora indicada; verifica de
+nuevo en Deriv los precios y límites. Puedes documentar una entrada manual
+aunque difiera de la propuesta. La decisión, el precio real opcional, el
+resultado y el contacto con TP se guardan en `journal` en la misma base
+SQLite, sin alterar `observations` ni el informe. Cambiar a «No tomada»
+borra los datos de cierre. «Sin cerrar» filtra tomadas sin resultado.
+
+La [app Flutter](../avisador/README.md) y la web usan `GET /api/avisador`
+con `view=all|compatible|open|journal` y `before` opcional (cursor `next`).
+`POST /api/avisador` recibe `key`, `revision`, `decision`, `entry`, `result`
+y `touched` con la misma sesión y cabecera que el panel. Un 409 indica
+edición simultánea: vuelve a abrir el registro antes de guardar. La clave
+incluye cuenta, SHA del modelo, símbolo y vela; el entorno se fija a demo.
+La hora mostrada es local. No hay avisos push ni ejecución desde el diario.
+
 ### Medición de compatibilidad sin órdenes
 
 1. Configura `COMPATIBILITY_AUDIT_ENABLED=true`, `EXECUTE_ENABLED=false`,

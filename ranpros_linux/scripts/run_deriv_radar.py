@@ -54,6 +54,7 @@ from modules.manual_execution import ManualExecutionManager  # noqa: E402
 from modules.radar_state import RadarState  # noqa: E402
 from modules.web_dashboard import DashboardServer  # noqa: E402
 from modules.compatibility_audit import CompatibilityAudit  # noqa: E402
+from modules.avisador import Journal  # noqa: E402
 
 
 logging.basicConfig(
@@ -627,6 +628,7 @@ async def main() -> None:
     dashboard: DashboardServer | None = None
     if dashboard_enabled:
         dashboard = DashboardServer(
+            journal=Journal(compatibility_audit.path) if compatibility_audit and environment == "demo" and token else None,
             state=state,
             manager=manager,
             loop=asyncio.get_running_loop(),

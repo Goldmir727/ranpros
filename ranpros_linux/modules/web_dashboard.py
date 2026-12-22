@@ -25,7 +25,8 @@ from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
+import sqlite3
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,6 +53,7 @@ class DashboardServer:
         *,
         state: Any,
         manager: Any,
+        journal: Any = None,
         loop: asyncio.AbstractEventLoop,
         host: str = "0.0.0.0",
         port: int = 8080,
@@ -66,6 +68,7 @@ class DashboardServer:
     ) -> None:
         self.state = state
         self.manager = manager
+        self.journal = journal
         self.loop = loop
         self.host = host
         self.port = int(port)
@@ -308,6 +311,9 @@ def _make_handler(ctx: DashboardServer) -> type[BaseHTTPRequestHandler]:
                 filename, content_type = STATIC_FILES[path]
                 self._send_file(filename, content_type)
                 return
+            if path == "/api/avisador":
+                self._journal(False)
+                return
             if path == "/api/state":
                 user = self._require_auth()
                 if user is None:
@@ -322,10 +328,14 @@ def _make_handler(ctx: DashboardServer) -> type[BaseHTTPRequestHandler]:
         # -------------------------------------------------------------- POST
         def do_POST(self) -> None:  # noqa: N802
             path = urlparse(self.path).path
+            if path == "/api/avisador":
+                self._journal(True)
+                return
             if path == "/api/login":
                 self._handle_login()
                 return
             if path == "/api/logout":
+                self.close_connection = True
                 token = self._session_token()
                 ctx.end_session(token)
                 self._send_json(
@@ -363,6 +373,34 @@ def _make_handler(ctx: DashboardServer) -> type[BaseHTTPRequestHandler]:
                 self._send_json(404, {"ok": False, "error": "not found"})
                 return
             self._send_json(404, {"ok": False, "error": "not found"})
+
+        def _journal(self, write):
+            if write:
+                self.close_connection = True
+            if not self._require_auth() or (write and not self._require_post_header()):
+                return
+            conn = ctx.state.snapshot()["connection"]
+            account = conn.get("account_id")
+            if not ctx.journal or ctx.environment != "demo" or conn.get("mode") != "demo" or not account:
+                self._send_json(503, {"error": "Avisador requiere medición activa y cuenta Options demo."})
+                return
+            try:
+                if write:
+                    if not ctx.journal.save(account, self._read_json_body()):
+                        self._send_json(409, {"error": "El registro cambió. Vuelve a abrirlo para editarlo."})
+                        return
+                    self._send_json(200, {"ok": True})
+                else:
+                    q = parse_qs(urlparse(self.path).query)
+                    page = ctx.journal.page(account, q.get("view", ["all"])[0],
+                                            int(q["before"][0]) if "before" in q else None)
+                    self._send_json(200, dict(ok=True, account=account, connected=conn["connected"], **page))
+            except (ValueError, OverflowError, UnicodeError):
+                self._send_json(400, {"error": "Datos del diario inválidos."})
+            except LookupError:
+                self._send_json(404, {"error": "Señal inexistente."})
+            except sqlite3.Error:
+                self._send_json(503, {"error": "Diario no disponible. Reintenta en unos segundos."})
 
         def _handle_login(self) -> None:
             ip = self.client_address[0] if self.client_address else "unknown"
