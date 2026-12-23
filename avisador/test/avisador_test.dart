@@ -1,7 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:avisador/api.dart';
 import 'package:avisador/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+class LoopbackHttpOverrides extends HttpOverrides {}
 
 class FakeApi extends Api {
   FakeApi() : super(server('https://example.org'));
@@ -35,6 +41,47 @@ class FakeApi extends Api {
 }
 
 void main() {
+  test('envía JSON con longitud en bytes y conserva la sesión', () async {
+    final local = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final requests = StreamIterator(local);
+    final api = HttpOverrides.runWithHttpOverrides(
+      () => Api(Uri.parse('http://127.0.0.1:${local.port}')),
+      LoopbackHttpOverrides(),
+    );
+    addTearDown(() async {
+      api.close();
+      await requests.cancel();
+      await local.close(force: true);
+    });
+
+    final credentials = {'username': 'demo', 'password': 'señal🔑'};
+    for (final (path, payload) in [
+      ('login', credentials),
+      ('avisador', {'decision': 'skipped'}),
+    ]) {
+      final response = api.call(path, payload);
+      expect(
+        await requests.moveNext().timeout(const Duration(seconds: 5)),
+        isTrue,
+      );
+      final received = requests.current;
+      final bytes = await received.expand((chunk) => chunk).toList();
+      expect(received.contentLength, bytes.length);
+      expect(jsonDecode(utf8.decode(bytes)), payload);
+      expect(received.headers.value('x-requested-with'), 'ranpros-dashboard');
+      if (path == 'login') {
+        received.response.cookies.add(
+          Cookie('ranpros_session', 'test-session'),
+        );
+      } else {
+        expect(received.cookies.single.value, 'test-session');
+      }
+      received.response.write('{"ok":true}');
+      await received.response.close();
+      expect(await response, {'ok': true});
+    }
+  });
+
   test('solo origen HTTPS', () {
     for (final url in [
       'http://example.org',

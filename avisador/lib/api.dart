@@ -48,9 +48,11 @@ class Api {
     req.followRedirects = false;
     if (_session != null) req.cookies.add(_session!);
     if (body != null) {
+      final bytes = utf8.encode(jsonEncode(body));
       req.headers.contentType = ContentType.json;
       req.headers.set('X-Requested-With', 'ranpros-dashboard');
-      req.add(utf8.encode(jsonEncode(body)));
+      req.contentLength = bytes.length;
+      req.add(bytes);
     }
     final response = await req.close();
     final data =
