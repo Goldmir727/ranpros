@@ -22,4 +22,25 @@ En primer plano la lista se actualiza cada seis segundos. Si otro cliente
 guarda primero, vuelve a abrir la señal y revisa los datos. Prueba con una
 observación sin registrar: marca «No tomada», abre «Diario» en la web y
 comprueba la misma hora y símbolo. Solo registra operaciones que hayas
-realizado tú. No se envían órdenes ni notificaciones push.
+realizado tú. No se envían órdenes.
+
+### Notificaciones para Android
+
+1. En [Firebase Console](https://console.firebase.google.com/), registra la app
+   Android con el package name `com.ranpros.avisador` y activa Firebase Cloud
+   Messaging API (HTTP v1). Descarga `google-services.json` y colócalo en
+   `avisador/android/app/google-services.json`; Git ignora este archivo.
+2. Configura el [VPS](../ranpros_linux/README_COOLIFY.md#notificaciones-push-android)
+   con una cuenta de servicio del mismo proyecto Firebase. La clave privada se
+   instala únicamente en el VPS y jamás se coloca en la app.
+3. Compila e instala el APK. En el móvil inicia sesión, toca la campana, activa
+   **Avisar de señales compatibles**, acepta el permiso de Android y guarda.
+   **Solo MEDIUM y HIGH** es opcional. La APK compilada sin `google-services.json`
+   sigue sirviendo para el diario, pero no puede recibir push.
+
+Para verificar la entrega, deja la app en segundo plano y espera una observación
+compatible nueva; las anteriores a la activación no se notifican. Al tocar el
+aviso se abre su ficha, con inicio de sesión si hace falta. En primer plano el
+aviso aparece dentro de la app. El botón **Salir** desactiva los avisos de esa
+sesión de forma deliberada; enviar la app al fondo no los desactiva.
+Las notificaciones de iOS no están configuradas.

@@ -232,7 +232,30 @@ con `view=all|compatible|open|journal` y `before` opcional (cursor `next`).
 y `touched` con la misma sesión y cabecera que el panel. Un 409 indica
 edición simultánea: vuelve a abrir el registro antes de guardar. La clave
 incluye cuenta, SHA del modelo, símbolo y vela; el entorno se fija a demo.
-La hora mostrada es local. No hay avisos push ni ejecución desde el diario.
+La hora mostrada es local. El diario no ejecuta operaciones.
+
+### Notificaciones push Android
+
+El servidor usa Firebase Cloud Messaging HTTP v1. En el proyecto Firebase de la
+[app Android](../avisador/README.md#notificaciones-para-android), habilita esa API
+y concede a una cuenta de servicio permiso para enviar mensajes FCM
+(`cloudmessaging.messages.create`, por ejemplo con el rol
+`roles/firebasecloudmessaging.admin`).
+
+Monta el JSON privado de la cuenta de servicio como archivo de solo lectura
+en el contenedor, fuera de Git y del APK. Ejemplo de ruta interna:
+`/run/secrets/ranpros-fcm.json`. Configura en Coolify
+`RANPROS_FCM_SERVICE_ACCOUNT_FILE=/run/secrets/ranpros-fcm.json`, conserva
+`/app/data` y redepliega. Si usas Compose, añade el montaje de archivo al
+servicio además de la variable. Sin esa variable el diario sigue funcionando.
+
+Activa la campana desde el APK configurado. El servidor solo intenta enviar
+observaciones nuevas **compatibles de la cuenta demo** dentro de dos minutos
+de verificarlas, una vez por dispositivo y señal. No reenvía tras un timeout
+de FCM para evitar duplicados. Para comprobarlo, pon la app en segundo plano
+y espera una nueva compatible. El token de instalación FCM y las preferencias
+se guardan en `push_devices` en la base persistente; no hay cambios en el
+informe de compatibilidad ni se envían órdenes.
 
 ### Medición de compatibilidad sin órdenes
 

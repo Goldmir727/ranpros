@@ -54,6 +54,7 @@ class DashboardServer:
         state: Any,
         manager: Any,
         journal: Any = None,
+        push_devices: Any = None,
         loop: asyncio.AbstractEventLoop,
         host: str = "0.0.0.0",
         port: int = 8080,
@@ -69,6 +70,7 @@ class DashboardServer:
         self.state = state
         self.manager = manager
         self.journal = journal
+        self.push_devices = push_devices
         self.loop = loop
         self.host = host
         self.port = int(port)
@@ -328,6 +330,9 @@ def _make_handler(ctx: DashboardServer) -> type[BaseHTTPRequestHandler]:
         # -------------------------------------------------------------- POST
         def do_POST(self) -> None:  # noqa: N802
             path = urlparse(self.path).path
+            if path == "/api/avisador/push":
+                self._journal(True, push=True)
+                return
             if path == "/api/avisador":
                 self._journal(True)
                 return
@@ -374,7 +379,7 @@ def _make_handler(ctx: DashboardServer) -> type[BaseHTTPRequestHandler]:
                 return
             self._send_json(404, {"ok": False, "error": "not found"})
 
-        def _journal(self, write):
+        def _journal(self, write, *, push=False):
             if write:
                 self.close_connection = True
             if not self._require_auth() or (write and not self._require_post_header()):
@@ -385,13 +390,23 @@ def _make_handler(ctx: DashboardServer) -> type[BaseHTTPRequestHandler]:
                 self._send_json(503, {"error": "Avisador requiere medición activa y cuenta Options demo."})
                 return
             try:
-                if write:
+                if push:
+                    if ctx.push_devices is None:
+                        self._send_json(503, {"error": "Firebase no está configurado en el servidor."})
+                        return
+                    settings = ctx.push_devices.settings(account, self._read_json_body())
+                    self._send_json(200, dict(ok=True, **settings))
+                elif write:
                     if not ctx.journal.save(account, self._read_json_body()):
                         self._send_json(409, {"error": "El registro cambió. Vuelve a abrirlo para editarlo."})
                         return
                     self._send_json(200, {"ok": True})
                 else:
                     q = parse_qs(urlparse(self.path).query)
+                    if "signal" in q:
+                        item = ctx.journal.signal(account, json.loads(q["signal"][0]))
+                        self._send_json(200, dict(ok=True, item=item))
+                        return
                     page = ctx.journal.page(account, q.get("view", ["all"])[0],
                                             int(q["before"][0]) if "before" in q else None)
                     self._send_json(200, dict(ok=True, account=account, connected=conn["connected"], **page))

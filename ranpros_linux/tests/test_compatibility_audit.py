@@ -2,15 +2,18 @@
 import sys
 import http.client
 import json
+import time
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
+from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from modules.compatibility_audit import CompatibilityAudit, compatibility_report
 from modules.avisador import Journal
+from modules.avisador_push import PushDevices, TTL_SECONDS
 from modules.radar_state import RadarState
 from modules.web_dashboard import DashboardServer
 from modules.deriv_executor import DerivExecutor
@@ -77,17 +80,18 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
         state = RadarState()
         state.set_connection(connected=True, mode="demo", account_id="DOT1", environment="demo")
         server = DashboardServer(host="127.0.0.1", port=0, password="fixture", state=state,
-                                 loop=None, manager=None, journal=Journal(self.path))
+                                 loop=None, manager=None, journal=Journal(self.path),
+                                 push_devices=PushDevices(self.path))
         self.assertTrue(server.start())
         self.addCleanup(server.stop)
         web, phone = [server.authenticate("admin", "fixture") for _ in range(2)]
 
-        def request(session, body=None, header=True, query=""):
+        def request(session, body=None, header=True, query="", route="/api/avisador"):
             conn = http.client.HTTPConnection(server.host, server.port, timeout=3)
             headers = {"Cookie": f"ranpros_session={session}"}
             if header:
                 headers["X-Requested-With"] = "ranpros-dashboard"
-            conn.request("GET" if body is None else "POST", "/api/avisador"+query,
+            conn.request("GET" if body is None else "POST", route+query,
                          None if body is None else json.dumps(body), headers)
             response = conn.getresponse()
             data = json.loads(response.read())
@@ -95,6 +99,11 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
             return response.status, data
 
         self.assertEqual(request(None)[0], 401)
+        push_route = "/api/avisador/push"
+        registration = dict(installation="a"*32, enabled=True, confidence_only=False, token="a"*80)
+        self.assertEqual(request(None, registration, route=push_route)[0], 401)
+        self.assertEqual(request(phone, registration, False, route=push_route)[0], 403)
+        self.assertTrue(request(phone, registration, route=push_route)[1]["enabled"])
         row = request(web)[1]["items"][0]
         self.assertIsNone(row["decision"])
         self.assertEqual(row["contract"], "MULTUP")
@@ -109,12 +118,54 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(request(web, change)[0], 409)
         server.journal = Journal(self.path)
         saved = request(web, query="?view=journal")[1]["items"][0]
+        direct = request(phone, query="?" + urlencode({"signal": json.dumps(row["key"])}))
+        self.assertEqual(direct[1]["item"], saved)
         self.assertEqual((saved["revision"], saved["result"], saved["touched"]), (1, "win", "no"))
         self.assertFalse(server.journal.page("DOT2")["items"])
         self.assertEqual(request(web, dict(change, revision=1, decision="skipped",
                                           entry=None, result=None, touched=None))[0], 200)
         self.assertEqual(request(phone)[1]["items"][0]["decision"], "skipped")
         self.assertEqual(compatibility_report(self.path)[0]["compatible"], 1)
+        self.executor.execute.assert_not_awaited()
+
+    async def test_push_only_new_compatible_with_optional_confidence_filter(self):
+        await self.observe()
+        devices = PushDevices(self.path)
+        default = dict(installation="a"*32, enabled=True, confidence_only=False, token="a"*80)
+        strict = dict(installation="b"*32, enabled=True, confidence_only=True, token="b"*80)
+        for device in (default, strict):
+            self.assertTrue(devices.settings("DOT1", device)["enabled"])
+        send = Mock(return_value=True)
+        devices.dispatch(send, "DOT1")
+        send.assert_not_called()
+
+        for confidence, compatible in [("HIGH", False), ("LOW", True), ("MEDIUM", True)]:
+            self.sig.update(confidence=confidence, signal_bar_time=self.sig["signal_bar_time"]+60)
+            self.executor.validate_server_limits.return_value = dict(ok=compatible, verified=True)
+            await self.observe()
+        devices.dispatch(send, "DOT2")
+        send.assert_not_called()
+        devices.dispatch(send, "DOT1")
+        self.assertCountEqual([call.args[0] for call in send.call_args_list],
+                              [default["token"], default["token"], strict["token"]])
+        for call in send.call_args_list:
+            _, key, _, _, _, ttl = call.args
+            self.assertEqual(Journal(self.path).signal("DOT1", json.loads(key))["outcome"], "compatible")
+            self.assertTrue(0 < ttl <= TTL_SECONDS)
+        devices = PushDevices(self.path)
+        send.reset_mock()
+        devices.dispatch(send, "DOT1")
+        send.assert_not_called()
+
+        devices.settings("DOT1", dict(default, enabled=False, token=None))
+        self.sig["signal_bar_time"] += 60
+        await self.observe()
+        devices.dispatch(send, "DOT1", now=time.time()+TTL_SECONDS+1)
+        send.assert_not_called()
+        send.return_value = False
+        devices.dispatch(send, "DOT1")
+        self.assertEqual(send.call_args.args[0], strict["token"])
+        self.assertFalse(devices.settings("DOT1", {"installation": strict["installation"]})["enabled"])
         self.executor.execute.assert_not_awaited()
 
     async def test_pages_and_filters(self):

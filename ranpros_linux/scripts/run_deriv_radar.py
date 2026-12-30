@@ -55,6 +55,7 @@ from modules.radar_state import RadarState  # noqa: E402
 from modules.web_dashboard import DashboardServer  # noqa: E402
 from modules.compatibility_audit import CompatibilityAudit  # noqa: E402
 from modules.avisador import Journal  # noqa: E402
+from modules.avisador_push import FcmWorker  # noqa: E402
 
 
 logging.basicConfig(
@@ -626,9 +627,20 @@ async def main() -> None:
     )
 
     dashboard: DashboardServer | None = None
+    push_worker: FcmWorker | None = None
     if dashboard_enabled:
+        journal = (Journal(compatibility_audit.path)
+                   if compatibility_audit and environment == "demo" and token else None)
+        credentials_file = os.getenv("RANPROS_FCM_SERVICE_ACCOUNT_FILE")
+        if journal and credentials_file:
+            try:
+                push_worker = FcmWorker(journal.path, credentials_file,
+                                        lambda: state.snapshot()["connection"])
+            except Exception as exc:
+                logger.error("Avisador: Firebase no disponible (%s)", type(exc).__name__)
         dashboard = DashboardServer(
-            journal=Journal(compatibility_audit.path) if compatibility_audit and environment == "demo" and token else None,
+            journal=journal,
+            push_devices=push_worker.devices if push_worker else None,
             state=state,
             manager=manager,
             loop=asyncio.get_running_loop(),
@@ -645,6 +657,11 @@ async def main() -> None:
         )
         if not dashboard.start():
             dashboard = None
+            if push_worker:
+                push_worker.http.close()
+                push_worker = None
+        elif push_worker:
+            push_worker.thread.start()
     else:
         logger.info("Dashboard web deshabilitado (DASHBOARD_ENABLED=false)")
 
@@ -737,6 +754,8 @@ async def main() -> None:
     except (asyncio.CancelledError, KeyboardInterrupt):
         pass
     finally:
+        if push_worker is not None:
+            push_worker.halt.set()
         if dashboard is not None:
             dashboard.stop()
             logger.info("Dashboard web detenido")

@@ -54,15 +54,32 @@ class Journal:
                     revision=row["revision"] or 0, decision=row["decision"], entry=row["entry"],
                     result=row["result"], touched=row["tp"], updated_at=row["updated_at"])
 
+    def signal(self, account, key):
+        if not self._valid_key(account, key):
+            raise ValueError
+        with database(self.path) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute("""SELECT o.*, revision, decision, entry, result, tp, updated_at
+                FROM observations o LEFT JOIN journal USING(account, environment, model_sha, symbol, bar_time)
+                WHERE account=? AND environment='demo' AND model_sha=? AND symbol=? AND bar_time=?""",
+                key).fetchone()
+        if row is None:
+            raise LookupError
+        return self._item(row)
+
+    @staticmethod
+    def _valid_key(account, key):
+        return (isinstance(key, list) and len(key) == 4 and key[0] == account
+                and all(isinstance(k, str) for k in key[:3])
+                and type(key[3]) is int and 0 < key[3] < 2**63)
+
     def save(self, account, data):
         if not isinstance(data, dict) or set(data) != {
                 "key", "revision", "decision", "entry", "result", "touched"}:
             raise ValueError
         key, rev, decision = data["key"], data["revision"], data["decision"]
         entry, result, tp = data["entry"], data["result"], data["touched"]
-        if (not isinstance(key, list) or len(key) != 4 or key[0] != account
-                or not all(isinstance(k, str) for k in key[:3])
-                or type(key[3]) is not int or not 0 < key[3] < 2**63
+        if (not self._valid_key(account, key)
                 or type(rev) is not int or rev < 0
                 or decision not in ("taken", "skipped")
                 or result not in (None, "win", "loss", "draw")

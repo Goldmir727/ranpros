@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'push.dart';
 
 const teal = Color(0xff47d7c6),
     amber = Color(0xfff4b860),
@@ -26,28 +28,33 @@ const results = {
 };
 const touches = {'': 'Pendiente', 'yes': 'Sí', 'no': 'No', 'unknown': 'No sé'};
 
-void main() => runApp(
-  MaterialApp(
-    title: 'RanProS Avisador',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData.dark().copyWith(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: teal,
-        brightness: Brightness.dark,
-        primary: teal,
-        surface: const Color(0xff0d1f28),
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final push = await Push.initialize();
+  runApp(
+    MaterialApp(
+      title: 'RanProS Avisador',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark().copyWith(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: teal,
+          brightness: Brightness.dark,
+          primary: teal,
+          surface: const Color(0xff0d1f28),
+        ),
+        scaffoldBackgroundColor: const Color(0xff08141b),
+        inputDecorationTheme: const InputDecorationTheme(
+          border: OutlineInputBorder(),
+        ),
       ),
-      scaffoldBackgroundColor: const Color(0xff08141b),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
-      ),
+      home: Login(push: push),
     ),
-    home: const Login(),
-  ),
-);
+  );
+}
 
 class Login extends StatefulWidget {
-  const Login({super.key});
+  final Push? push;
+  const Login({super.key, this.push});
   @override
   State<Login> createState() => _LoginState();
 }
@@ -88,7 +95,7 @@ class _LoginState extends State<Login> {
       password.clear();
       await Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => Feed(session)),
+        MaterialPageRoute(builder: (_) => Feed(session, push: widget.push)),
       );
     } on ApiError catch (e) {
       error = e.message;
@@ -152,7 +159,8 @@ class _LoginState extends State<Login> {
 
 class Feed extends StatefulWidget {
   final Api api;
-  const Feed(this.api, {super.key});
+  final Push? push;
+  const Feed(this.api, {super.key, this.push});
   @override
   State<Feed> createState() => _FeedState();
 }
@@ -164,10 +172,43 @@ class _FeedState extends State<Feed> {
   Data? data;
   int generation = 0;
   bool loading = false, editing = false, exiting = false;
+  bool configuringPush = false, openingSignal = false;
+  Future<void>? pushRefresh;
+  final pushListeners = <StreamSubscription<dynamic>>[];
   @override
   void initState() {
     super.initState();
     load();
+    final push = widget.push;
+    if (push != null) {
+      pushListeners.addAll([
+        FirebaseMessaging.onMessageOpenedApp.listen((message) {
+          push.pending = null;
+          openSignal(message.data['signal']);
+        }),
+        FirebaseMessaging.onMessage.listen((message) {
+          final key = message.data['signal'];
+          if (key is! String || !mounted || exiting) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(message.notification?.title ?? 'Señal compatible'),
+              action: SnackBarAction(
+                label: 'Ver señal',
+                onPressed: () => openSignal(key),
+              ),
+            ),
+          );
+        }),
+        push.tokenUpdates.listen((token) => refreshPush(push, token)),
+      ]);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final signal = push.pending;
+        push.pending = null;
+        openSignal(signal);
+        refreshPush(push);
+      });
+    }
     timer = Timer.periodic(const Duration(seconds: 6), (_) {
       if (!editing &&
           !loading &&
@@ -180,6 +221,9 @@ class _FeedState extends State<Feed> {
   @override
   void dispose() {
     timer.cancel();
+    for (final listener in pushListeners) {
+      unawaited(listener.cancel());
+    }
     super.dispose();
   }
 
@@ -189,12 +233,150 @@ class _FeedState extends State<Feed> {
     timer.cancel();
     if (!expired) {
       try {
+        await pushRefresh?.catchError((Object _) {});
+        await widget.push?.signOut(widget.api);
+      } on Exception {
+        // El cierre de sesión del panel sigue disponible sin Firebase.
+      }
+      try {
         await widget.api.call('logout', {});
       } on ApiError {
         /* La sesión local se descarta igualmente. */
       }
     }
     if (mounted) Navigator.popUntil(context, (route) => route.isFirst);
+  }
+
+  Future<void> refreshPush(Push push, [String? token]) async {
+    if (exiting || configuringPush || pushRefresh != null) return;
+    try {
+      final current = push.sync(widget.api, token);
+      pushRefresh = current;
+      await current;
+    } on Exception {
+      // Los ajustes de notificaciones permiten reintentar sin bloquear el diario.
+    } finally {
+      pushRefresh = null;
+    }
+  }
+
+  Future<void> openSignal(Object? key) async {
+    if (key is! String || openingSignal || exiting || !mounted) return;
+    openingSignal = true;
+    try {
+      final query = Uri(queryParameters: {'signal': key}).query;
+      final data = await widget.api.call('avisador?$query');
+      if (!mounted || exiting) return;
+      final row = data['item'] as Data;
+      final register = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Señal de Avisador'),
+          content: SingleChildScrollView(
+            child: SignalCard(row, () => Navigator.pop(context, true)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cerrar'),
+            ),
+          ],
+        ),
+      );
+      if (mounted && register == true) await edit(row);
+    } on ApiError catch (e) {
+      if (!mounted) return;
+      if (e.status == 401) {
+        widget.push?.pending = key;
+        await logout(true);
+      } else {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      openingSignal = false;
+    }
+  }
+
+  Future<void> configurePush() async {
+    final push = widget.push;
+    if (push == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Este APK no incluye la configuración de Firebase para Android.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (configuringPush) return;
+    setState(() => configuringPush = true);
+    try {
+      await pushRefresh?.catchError((Object _) {});
+      final settings = await push.status(widget.api);
+      if (!mounted || exiting) return;
+      var enabled = settings['enabled'] == true;
+      var strict = settings['confidence_only'] == true;
+      final save = await showDialog<bool>(
+        context: context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, update) => AlertDialog(
+            title: const Text('Notificaciones'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SwitchListTile(
+                  title: const Text('Avisar de señales compatibles'),
+                  value: enabled,
+                  onChanged: (value) => update(() => enabled = value),
+                ),
+                SwitchListTile(
+                  title: const Text('Solo MEDIUM y HIGH'),
+                  value: strict,
+                  onChanged: enabled
+                      ? (value) => update(() => strict = value)
+                      : null,
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Guardar'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (save != true || !mounted || exiting) return;
+      await push.update(widget.api, enabled, strict);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(enabled ? 'Avisos activados' : 'Avisos silenciados'),
+          ),
+        );
+      }
+    } on Exception catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is ApiError
+                  ? e.message
+                  : 'No se pudo configurar Firebase. Reintenta.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => configuringPush = false);
+    }
   }
 
   Future<void> load() async {
@@ -269,6 +451,11 @@ class _FeedState extends State<Feed> {
         automaticallyImplyLeading: false,
         title: const Text('Avisador'),
         actions: [
+          IconButton(
+            onPressed: configuringPush ? null : configurePush,
+            icon: const Icon(Icons.notifications_outlined),
+            tooltip: 'Notificaciones',
+          ),
           IconButton(
             onPressed: load,
             icon: const Icon(Icons.refresh),
