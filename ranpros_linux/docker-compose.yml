@@ -30,6 +30,7 @@ services:
       - COMPATIBILITY_AUDIT_ENABLED=${COMPATIBILITY_AUDIT_ENABLED:-true}
       - COMPATIBILITY_AUDIT_DB=/app/data/compatibility.sqlite3
       - RADAR_SYMBOLS=${RADAR_SYMBOLS:-}
+      - VOLATILITY_V2_SHADOW=${VOLATILITY_V2_SHADOW:-true}
       - RANPROS_FCM_SERVICE_ACCOUNT_FILE=${RANPROS_FCM_SERVICE_ACCOUNT_FILE:-}
       # Dashboard web: no arranca hasta definir DASHBOARD_PASSWORD en Coolify
       - DASHBOARD_ENABLED=true

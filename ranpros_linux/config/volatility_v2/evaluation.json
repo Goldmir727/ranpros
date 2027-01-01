@@ -1,0 +1,898 @@
+{
+  "sha256": "9ddcca2cd5c5586bd517a3df607af7ec3a21d265f571519275ba1bf1b3d52214",
+  "dates_utc": [
+    "2026-11-18",
+    "2026-12-16",
+    "2026-12-23",
+    "2026-12-30"
+  ],
+  "counts": {
+    "train": 516666,
+    "validation": 130107,
+    "test": 130107
+  },
+  "quality": {
+    "R_10": {
+      "bars": 60457,
+      "missing": 23
+    },
+    "R_25": {
+      "bars": 60478,
+      "missing": 2
+    },
+    "R_50": {
+      "bars": 60478,
+      "missing": 2
+    },
+    "R_75": {
+      "bars": 60478,
+      "missing": 2
+    },
+    "R_100": {
+      "bars": 60457,
+      "missing": 23
+    },
+    "1HZ10V": {
+      "bars": 60457,
+      "missing": 23
+    },
+    "1HZ15V": {
+      "bars": 60479,
+      "missing": 1
+    },
+    "1HZ25V": {
+      "bars": 60479,
+      "missing": 1
+    },
+    "1HZ30V": {
+      "bars": 60478,
+      "missing": 2
+    },
+    "1HZ50V": {
+      "bars": 60478,
+      "missing": 2
+    },
+    "1HZ75V": {
+      "bars": 60478,
+      "missing": 2
+    },
+    "1HZ90V": {
+      "bars": 60478,
+      "missing": 2
+    },
+    "1HZ100V": {
+      "bars": 60457,
+      "missing": 23
+    }
+  },
+  "cost_r": 0.05,
+  "numpy_version": "2.4.4",
+  "horizon": 60,
+  "purge_minutes": 60,
+  "rr": 1.5,
+  "sl_floor_atr": 0.5,
+  "data_sha256": {
+    "R_10": "468e664337b8f5569a626a93159fad10ce52748d567e778bd9413817c521345d",
+    "R_25": "b0d90bc0bfd0686c7a73725be686859a680133692f306c3acb7e756f818a6e80",
+    "R_50": "f64c8b4d4d808c545d0844705538f6ab7bba6911969ad5bd64cf88120a1292fb",
+    "R_75": "95ac3f03a14c7330011ee8e525e5ae644f6fae796c8b630509e5dfa69937e550",
+    "R_100": "fd8bc8b22e32ab473788f7d3d0bd6f06451c2f5d463facbc589e96d2adf1835c",
+    "1HZ10V": "6a64a702be3a32113890c4472543db33efc84edf1e0426d1d441abd188c70fe2",
+    "1HZ15V": "bf3ca6bc052b97252b64f6e6e8a2e6cc9acec6576e62848cffb22c15d5e5544a",
+    "1HZ25V": "f90f7ee09e48e213ac82c93ec11a90df34c11bcedf4a117cf87cc44c791d303f",
+    "1HZ30V": "be389a59db770dcaec13bb7fca755fa55494f6e68533e7ba43211e6ddf46eb38",
+    "1HZ50V": "ba8563bdd812a69f3e4531add64b3bb60b3edb3476b8bb0c3b16e3b340349a89",
+    "1HZ75V": "ad33d0d6a450203f96f09d57e92fe62024699e52409155378bf21c8a4b984dd0",
+    "1HZ90V": "352f1f487422caed0ef6f5ef838fdd79658c2a28bf524890baca11ce23f79724",
+    "1HZ100V": "3adb7ee540c499a3e85305004212cd976045c2d6708e85b17afd28ab8aaab1d3"
+  },
+  "heads": [
+    "BUY",
+    "SELL",
+    "ABSTAIN"
+  ],
+  "prevalence_train": [
+    0.40659729883522433,
+    0.40114696922189574,
+    0.19225573194287993
+  ],
+  "validation": [
+    {
+      "policy": {
+        "min_edge_r": 0.0,
+        "min_separation": 0.01,
+        "veto": 0.3
+      },
+      "decisions": {
+        "BUY": 236,
+        "SELL": 0,
+        "ABSTAIN": 129871
+      },
+      "samples": 130107,
+      "trades": 200,
+      "buy": 200,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": -15.2118,
+      "net_r": -25.2118,
+      "net_r_per_trade": -0.12606,
+      "net_r_at_cost_010": -35.2118,
+      "daily_net_r": [
+        -2.05,
+        -6.9,
+        -3.65,
+        -3.75,
+        7.55,
+        -10.7391,
+        -5.6727
+      ]
+    },
+    {
+      "policy": {
+        "min_edge_r": 0.0,
+        "min_separation": 0.01,
+        "veto": 0.5
+      },
+      "decisions": {
+        "BUY": 236,
+        "SELL": 0,
+        "ABSTAIN": 129871
+      },
+      "samples": 130107,
+      "trades": 200,
+      "buy": 200,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": -15.2118,
+      "net_r": -25.2118,
+      "net_r_per_trade": -0.12606,
+      "net_r_at_cost_010": -35.2118,
+      "daily_net_r": [
+        -2.05,
+        -6.9,
+        -3.65,
+        -3.75,
+        7.55,
+        -10.7391,
+        -5.6727
+      ]
+    },
+    {
+      "policy": {
+        "min_edge_r": 0.0,
+        "min_separation": 0.03,
+        "veto": 0.3
+      },
+      "decisions": {
+        "BUY": 95,
+        "SELL": 0,
+        "ABSTAIN": 130012
+      },
+      "samples": 130107,
+      "trades": 84,
+      "buy": 84,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": -14.1891,
+      "net_r": -18.3891,
+      "net_r_per_trade": -0.21892,
+      "net_r_at_cost_010": -22.5891,
+      "daily_net_r": [
+        -4.85,
+        -7.2,
+        -4.2,
+        -3.65,
+        3.05,
+        -8.4391,
+        6.9
+      ]
+    },
+    {
+      "policy": {
+        "min_edge_r": 0.0,
+        "min_separation": 0.03,
+        "veto": 0.5
+      },
+      "decisions": {
+        "BUY": 95,
+        "SELL": 0,
+        "ABSTAIN": 130012
+      },
+      "samples": 130107,
+      "trades": 84,
+      "buy": 84,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": -14.1891,
+      "net_r": -18.3891,
+      "net_r_per_trade": -0.21892,
+      "net_r_at_cost_010": -22.5891,
+      "daily_net_r": [
+        -4.85,
+        -7.2,
+        -4.2,
+        -3.65,
+        3.05,
+        -8.4391,
+        6.9
+      ]
+    },
+    {
+      "policy": {
+        "min_edge_r": 0.025,
+        "min_separation": 0.01,
+        "veto": 0.3
+      },
+      "decisions": {
+        "BUY": 0,
+        "SELL": 0,
+        "ABSTAIN": 130107
+      },
+      "samples": 130107,
+      "trades": 0,
+      "buy": 0,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": 0.0,
+      "net_r": 0.0,
+      "net_r_per_trade": null,
+      "net_r_at_cost_010": 0.0,
+      "daily_net_r": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "policy": {
+        "min_edge_r": 0.025,
+        "min_separation": 0.01,
+        "veto": 0.5
+      },
+      "decisions": {
+        "BUY": 0,
+        "SELL": 0,
+        "ABSTAIN": 130107
+      },
+      "samples": 130107,
+      "trades": 0,
+      "buy": 0,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": 0.0,
+      "net_r": 0.0,
+      "net_r_per_trade": null,
+      "net_r_at_cost_010": 0.0,
+      "daily_net_r": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "policy": {
+        "min_edge_r": 0.025,
+        "min_separation": 0.03,
+        "veto": 0.3
+      },
+      "decisions": {
+        "BUY": 0,
+        "SELL": 0,
+        "ABSTAIN": 130107
+      },
+      "samples": 130107,
+      "trades": 0,
+      "buy": 0,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": 0.0,
+      "net_r": 0.0,
+      "net_r_per_trade": null,
+      "net_r_at_cost_010": 0.0,
+      "daily_net_r": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "policy": {
+        "min_edge_r": 0.025,
+        "min_separation": 0.03,
+        "veto": 0.5
+      },
+      "decisions": {
+        "BUY": 0,
+        "SELL": 0,
+        "ABSTAIN": 130107
+      },
+      "samples": 130107,
+      "trades": 0,
+      "buy": 0,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": 0.0,
+      "net_r": 0.0,
+      "net_r_per_trade": null,
+      "net_r_at_cost_010": 0.0,
+      "daily_net_r": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "policy": {
+        "min_edge_r": 0.05,
+        "min_separation": 0.01,
+        "veto": 0.3
+      },
+      "decisions": {
+        "BUY": 0,
+        "SELL": 0,
+        "ABSTAIN": 130107
+      },
+      "samples": 130107,
+      "trades": 0,
+      "buy": 0,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": 0.0,
+      "net_r": 0.0,
+      "net_r_per_trade": null,
+      "net_r_at_cost_010": 0.0,
+      "daily_net_r": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "policy": {
+        "min_edge_r": 0.05,
+        "min_separation": 0.01,
+        "veto": 0.5
+      },
+      "decisions": {
+        "BUY": 0,
+        "SELL": 0,
+        "ABSTAIN": 130107
+      },
+      "samples": 130107,
+      "trades": 0,
+      "buy": 0,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": 0.0,
+      "net_r": 0.0,
+      "net_r_per_trade": null,
+      "net_r_at_cost_010": 0.0,
+      "daily_net_r": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "policy": {
+        "min_edge_r": 0.05,
+        "min_separation": 0.03,
+        "veto": 0.3
+      },
+      "decisions": {
+        "BUY": 0,
+        "SELL": 0,
+        "ABSTAIN": 130107
+      },
+      "samples": 130107,
+      "trades": 0,
+      "buy": 0,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": 0.0,
+      "net_r": 0.0,
+      "net_r_per_trade": null,
+      "net_r_at_cost_010": 0.0,
+      "daily_net_r": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "policy": {
+        "min_edge_r": 0.05,
+        "min_separation": 0.03,
+        "veto": 0.5
+      },
+      "decisions": {
+        "BUY": 0,
+        "SELL": 0,
+        "ABSTAIN": 130107
+      },
+      "samples": 130107,
+      "trades": 0,
+      "buy": 0,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": 0.0,
+      "net_r": 0.0,
+      "net_r_per_trade": null,
+      "net_r_at_cost_010": 0.0,
+      "daily_net_r": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "chosen": {
+    "policy": {
+      "min_edge_r": 0.0,
+      "min_separation": 0.01,
+      "veto": 0.3
+    },
+    "decisions": {
+      "BUY": 236,
+      "SELL": 0,
+      "ABSTAIN": 129871
+    },
+    "samples": 130107,
+    "trades": 200,
+    "buy": 200,
+    "sell": 0,
+    "ambiguous": 0,
+    "gross_r": -15.2118,
+    "net_r": -25.2118,
+    "net_r_per_trade": -0.12606,
+    "net_r_at_cost_010": -35.2118,
+    "daily_net_r": [
+      -2.05,
+      -6.9,
+      -3.65,
+      -3.75,
+      7.55,
+      -10.7391,
+      -5.6727
+    ]
+  },
+  "eligible_policies": 0,
+  "validation_above_cash": false,
+  "test": {
+    "candidate": {
+      "decisions": {
+        "BUY": 262,
+        "SELL": 0,
+        "ABSTAIN": 129845
+      },
+      "samples": 130107,
+      "trades": 218,
+      "buy": 218,
+      "sell": 0,
+      "ambiguous": 0,
+      "gross_r": 4.0597,
+      "net_r": -6.8403,
+      "net_r_per_trade": -0.03138,
+      "net_r_at_cost_010": -17.7403,
+      "daily_net_r": [
+        -7.6735,
+        0.8346,
+        -3.5,
+        4.6953,
+        -0.6,
+        14.35,
+        -14.9467
+      ]
+    },
+    "v1": {
+      "decisions": {
+        "BUY": 3929,
+        "SELL": 2653,
+        "ABSTAIN": 123525
+      },
+      "samples": 130107,
+      "trades": 2837,
+      "buy": 1796,
+      "sell": 1041,
+      "ambiguous": 43,
+      "gross_r": -21.4582,
+      "net_r": -163.3082,
+      "net_r_per_trade": -0.05756,
+      "net_r_at_cost_010": -305.1582,
+      "daily_net_r": [
+        -36.0396,
+        -32.8681,
+        -6.553,
+        -41.9952,
+        -20.3369,
+        -17.9807,
+        -7.5348
+      ]
+    },
+    "scores": {
+      "buy_higher": 95663,
+      "sell_higher": 34444,
+      "max_by_head": [
+        0.4257985071211533,
+        0.41960669951749113,
+        0.2133324389067707
+      ],
+      "mean_by_head": [
+        0.40643787628945705,
+        0.4011720960549909,
+        0.19235704970769993
+      ]
+    },
+    "v1_sha": "9797e9452120ab9563d8c590c3ff3fc86d02fc51a055c9d355c32d5dba879ccc",
+    "abstain_net_r": 0,
+    "brier": [
+      0.24067440159371342,
+      0.2408226124386464,
+      0.15546902318446917
+    ],
+    "brier_constant": [
+      0.24066263392667145,
+      0.2408237041916146,
+      0.15545990564787773
+    ],
+    "by_symbol": {
+      "R_10": {
+        "decisions": {
+          "BUY": 5,
+          "SELL": 0,
+          "ABSTAIN": 10007
+        },
+        "samples": 10012,
+        "trades": 5,
+        "buy": 5,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": 0.0,
+        "net_r": -0.25,
+        "net_r_per_trade": -0.05,
+        "net_r_at_cost_010": -0.5,
+        "daily_net_r": [
+          0.0,
+          0.0,
+          0.0,
+          1.45,
+          0.0,
+          -0.65,
+          -1.05
+        ]
+      },
+      "R_25": {
+        "decisions": {
+          "BUY": 12,
+          "SELL": 0,
+          "ABSTAIN": 10006
+        },
+        "samples": 10018,
+        "trades": 12,
+        "buy": 12,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": -2.0,
+        "net_r": -2.6,
+        "net_r_per_trade": -0.21667,
+        "net_r_at_cost_010": -3.2,
+        "daily_net_r": [
+          -1.7,
+          0.0,
+          -1.05,
+          0.0,
+          -1.05,
+          3.3,
+          -2.1
+        ]
+      },
+      "R_50": {
+        "decisions": {
+          "BUY": 47,
+          "SELL": 0,
+          "ABSTAIN": 9968
+        },
+        "samples": 10015,
+        "trades": 40,
+        "buy": 40,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": -5.1389,
+        "net_r": -7.1389,
+        "net_r_per_trade": -0.17847,
+        "net_r_at_cost_010": -9.1389,
+        "daily_net_r": [
+          -4.5735,
+          -0.6654,
+          0.4,
+          1.85,
+          -0.65,
+          -1.55,
+          -1.95
+        ]
+      },
+      "R_75": {
+        "decisions": {
+          "BUY": 6,
+          "SELL": 0,
+          "ABSTAIN": 10014
+        },
+        "samples": 10020,
+        "trades": 6,
+        "buy": 6,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": -1.1967,
+        "net_r": -1.4967,
+        "net_r_per_trade": -0.24945,
+        "net_r_at_cost_010": -1.7967,
+        "daily_net_r": [
+          0.4,
+          0.0,
+          0.0,
+          -1.05,
+          0.0,
+          0.0,
+          -0.8467
+        ]
+      },
+      "R_100": {
+        "decisions": {
+          "BUY": 78,
+          "SELL": 0,
+          "ABSTAIN": 9864
+        },
+        "samples": 9942,
+        "trades": 58,
+        "buy": 58,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": 14.5,
+        "net_r": 11.6,
+        "net_r_per_trade": 0.2,
+        "net_r_at_cost_010": 8.7,
+        "daily_net_r": [
+          2.65,
+          2.0,
+          -3.4,
+          5.95,
+          6.2,
+          3.7,
+          -5.5
+        ]
+      },
+      "1HZ10V": {
+        "decisions": {
+          "BUY": 5,
+          "SELL": 0,
+          "ABSTAIN": 9983
+        },
+        "samples": 9988,
+        "trades": 5,
+        "buy": 5,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": 5.0,
+        "net_r": 4.75,
+        "net_r_per_trade": 0.95,
+        "net_r_at_cost_010": 4.5,
+        "daily_net_r": [
+          0.0,
+          1.45,
+          1.45,
+          0.0,
+          0.0,
+          1.85,
+          0.0
+        ]
+      },
+      "1HZ15V": {
+        "decisions": {
+          "BUY": 13,
+          "SELL": 0,
+          "ABSTAIN": 10007
+        },
+        "samples": 10020,
+        "trades": 12,
+        "buy": 12,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": 0.5,
+        "net_r": -0.1,
+        "net_r_per_trade": -0.00833,
+        "net_r_at_cost_010": -0.7,
+        "daily_net_r": [
+          -2.1,
+          1.45,
+          1.45,
+          -1.05,
+          -0.65,
+          0.8,
+          0.0
+        ]
+      },
+      "1HZ25V": {
+        "decisions": {
+          "BUY": 0,
+          "SELL": 0,
+          "ABSTAIN": 10020
+        },
+        "samples": 10020,
+        "trades": 0,
+        "buy": 0,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": 0.0,
+        "net_r": 0.0,
+        "net_r_per_trade": null,
+        "net_r_at_cost_010": 0.0,
+        "daily_net_r": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "1HZ30V": {
+        "decisions": {
+          "BUY": 2,
+          "SELL": 0,
+          "ABSTAIN": 10016
+        },
+        "samples": 10018,
+        "trades": 2,
+        "buy": 2,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": -2.0,
+        "net_r": -2.1,
+        "net_r_per_trade": -1.05,
+        "net_r_at_cost_010": -2.2,
+        "daily_net_r": [
+          0.0,
+          0.0,
+          0.0,
+          -1.05,
+          -1.05,
+          0.0,
+          0.0
+        ]
+      },
+      "1HZ50V": {
+        "decisions": {
+          "BUY": 4,
+          "SELL": 0,
+          "ABSTAIN": 10016
+        },
+        "samples": 10020,
+        "trades": 4,
+        "buy": 4,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": 3.5,
+        "net_r": 3.3,
+        "net_r_per_trade": 0.825,
+        "net_r_at_cost_010": 3.1,
+        "daily_net_r": [
+          -1.05,
+          0.0,
+          1.45,
+          0.0,
+          0.0,
+          2.9,
+          0.0
+        ]
+      },
+      "1HZ75V": {
+        "decisions": {
+          "BUY": 34,
+          "SELL": 0,
+          "ABSTAIN": 9977
+        },
+        "samples": 10011,
+        "trades": 29,
+        "buy": 29,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": 0.8953,
+        "net_r": -0.5547,
+        "net_r_per_trade": -0.01913,
+        "net_r_at_cost_010": -2.0047,
+        "daily_net_r": [
+          1.85,
+          1.85,
+          -2.1,
+          0.6953,
+          -2.75,
+          0.15,
+          -0.25
+        ]
+      },
+      "1HZ90V": {
+        "decisions": {
+          "BUY": 52,
+          "SELL": 0,
+          "ABSTAIN": 9968
+        },
+        "samples": 10020,
+        "trades": 41,
+        "buy": 41,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": -8.5,
+        "net_r": -10.55,
+        "net_r_per_trade": -0.25732,
+        "net_r_at_cost_010": -12.6,
+        "daily_net_r": [
+          -1.05,
+          -5.25,
+          -1.7,
+          -1.05,
+          -0.65,
+          2.4,
+          -3.25
+        ]
+      },
+      "1HZ100V": {
+        "decisions": {
+          "BUY": 4,
+          "SELL": 0,
+          "ABSTAIN": 9999
+        },
+        "samples": 10003,
+        "trades": 4,
+        "buy": 4,
+        "sell": 0,
+        "ambiguous": 0,
+        "gross_r": -1.5,
+        "net_r": -1.7,
+        "net_r_per_trade": -0.425,
+        "net_r_at_cost_010": -1.9,
+        "daily_net_r": [
+          -2.1,
+          0.0,
+          0.0,
+          -1.05,
+          0.0,
+          1.45,
+          0.0
+        ]
+      }
+    }
+  }
+}

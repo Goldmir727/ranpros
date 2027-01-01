@@ -41,6 +41,30 @@ class FakeApi extends Api {
 }
 
 void main() {
+  testWidgets('la simulación v2 no permite registrar ni ejecutar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SimulationCard({
+            'symbol': 'Volatility 50 Index',
+            'time': 1700000000,
+            'action': 'ABSTAIN',
+            'scores': [.35, .34, .31],
+            'reason': 'neither',
+            'buy': 'ambiguous',
+            'sell': 'sl',
+          }),
+        ),
+      ),
+    );
+    expect(find.textContaining('Abstenerse'), findsOneWidget);
+    expect(find.textContaining('Ambiguo'), findsOneWidget);
+    expect(find.textContaining('35.0%'), findsOneWidget);
+    expect(find.byType(OutlinedButton), findsNothing);
+  });
+
   test('envía JSON con longitud en bytes y conserva la sesión', () async {
     final local = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final requests = StreamIterator(local);

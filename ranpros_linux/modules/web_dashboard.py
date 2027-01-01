@@ -55,6 +55,7 @@ class DashboardServer:
         manager: Any,
         journal: Any = None,
         push_devices: Any = None,
+        volatility_shadow: Any = None,
         loop: asyncio.AbstractEventLoop,
         host: str = "0.0.0.0",
         port: int = 8080,
@@ -71,6 +72,7 @@ class DashboardServer:
         self.manager = manager
         self.journal = journal
         self.push_devices = push_devices
+        self.volatility_shadow = volatility_shadow
         self.loop = loop
         self.host = host
         self.port = int(port)
@@ -407,8 +409,15 @@ def _make_handler(ctx: DashboardServer) -> type[BaseHTTPRequestHandler]:
                         item = ctx.journal.signal(account, json.loads(q["signal"][0]))
                         self._send_json(200, dict(ok=True, item=item))
                         return
-                    page = ctx.journal.page(account, q.get("view", ["all"])[0],
-                                            int(q["before"][0]) if "before" in q else None)
+                    view = q.get("view", ["all"])[0]
+                    before = int(q["before"][0]) if "before" in q else None
+                    if view == "shadow":
+                        if not ctx.volatility_shadow:
+                            self._send_json(503, {"error": "Volatility v2 no está activo en esta medición."})
+                            return
+                        page = ctx.volatility_shadow.page(account, before)
+                    else:
+                        page = ctx.journal.page(account, view, before)
                     self._send_json(200, dict(ok=True, account=account, connected=conn["connected"], **page))
             except (ValueError, OverflowError, UnicodeError):
                 self._send_json(400, {"error": "Datos del diario inválidos."})

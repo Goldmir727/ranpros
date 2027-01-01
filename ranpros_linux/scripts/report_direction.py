@@ -18,6 +18,7 @@ from modules.causal_signal_engine import candles_from_deriv
 from modules.deriv_connector import DerivConnector
 from modules.deriv_signal_mapper import SYMBOL_MAP_DERIV
 from modules.direction_audit import direction_report, first_touch
+from modules.volatility_shadow import performance
 
 
 def compare(candles, model, threshold, count, floor=0.5):
@@ -98,6 +99,7 @@ async def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", help="Leer comparaciones acumuladas en el VPS, sin conectar")
+    parser.add_argument("--v2", action="store_true", help="Decisiones independientes de Volatility en SQLite")
     parser.add_argument("--hours", type=int, default=24)
     parser.add_argument("--bars", type=int, default=1440)
     parser.add_argument("--sl-floor", type=float, default=0.5)
@@ -107,5 +109,8 @@ if __name__ == "__main__":
         parser.error("Usa de 1 a 4500 velas y un piso ATR finito no negativo.")
     if args.hours <= 0:
         parser.error("--hours debe ser positivo")
-    result = direction_report(args.db, time.time()-args.hours*3600) if args.db else asyncio.run(run(args))
+    if args.v2 and not args.db:
+        parser.error("--v2 requiere --db")
+    fn = performance if args.v2 else direction_report
+    result = fn(args.db, time.time()-args.hours*3600) if args.db else asyncio.run(run(args))
     print(json.dumps(result, indent=2, ensure_ascii=False))

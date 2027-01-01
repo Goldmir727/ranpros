@@ -44,3 +44,14 @@ aviso se abre su ficha, con inicio de sesión si hace falta. En primer plano el
 aviso aparece dentro de la app. El botón **Salir** desactiva los avisos de esa
 sesión de forma deliberada; enviar la app al fondo no los desactiva.
 Las notificaciones de iOS no están configuradas.
+
+### Volatility v2 · simulación
+
+La versión 0.3.0 añade esta vista junto a Señales. Requiere el servidor con
+`VOLATILITY_V2_SHADOW=true`, medición demo e índices Volatility activos.
+Muestra por vela la decisión del modelo y tres estimaciones independientes:
+TP antes del SL en compra, en venta y en ninguna de las dos. «Abstenerse»
+también es posible con una diferencia pequeña o una ventaja insuficiente.
+Después de 60 velas se muestran los dos resultados teóricos. No hay botones
+de compra ni de registro para estas simulaciones. La campana sigue asociada
+exclusivamente a la medición de compatibilidad original.

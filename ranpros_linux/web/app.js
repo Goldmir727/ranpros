@@ -234,6 +234,30 @@
   $("av-next").onclick = () => { pages.push(nextPage); loadAlerts(true); };
   $("av-prev").onclick = () => { pages.pop(); loadAlerts(true); };
 
+  const actions = { BUY: "Comprar", SELL: "Vender", ABSTAIN: "Abstenerse" };
+  const shadowReasons = {
+    invalid_history: "Historial incompleto o vela inválida", stale: "Vela desactualizada",
+    neither: "Riesgo de fallo en ambos sentidos", insufficient_edge: "Ventaja insuficiente",
+    close_scores: "Diferencia insuficiente", edge: "Supera el filtro de simulación",
+  };
+  function shadowRow(r) {
+    const row = el("article", "av-row");
+    const title = el("div", "", r.symbol);
+    title.append(el("small", "", fmtDateTime(r.time)));
+    const action = el("div", "av-caution", actions[r.action]);
+    action.append(el("small", "", shadowReasons[r.reason]));
+    const values = el("div", "mono");
+    const outcome = {tp:"TP", sl:"SL", ambiguous:"Ambiguo", timeout:"Sin toque", gap:"Sin datos"};
+    if (r.scores) {
+      values.append(el("div", "", `Compra ${fmtProb(r.scores[0])} · Venta ${fmtProb(r.scores[1])}`),
+        el("small", "", `Ninguna ${fmtProb(r.scores[2])}`));
+    }
+    const result = el("div", "", r.buy ? `Compra: ${outcome[r.buy]} · Venta: ${outcome[r.sell]}`
+      : r.scores ? "Pendiente · 60 M1" : "Sin evaluación");
+    row.append(title, action, values, result);
+    return row;
+  }
+
   function alertRow(r) {
     const row = el("article", "av-row");
     const title = el("div");
@@ -286,9 +310,12 @@
       nextPage = data.next;
       $("av-prev").disabled = pages.length < 2;
       $("av-next").disabled = !nextPage;
+      const simulation = $("av-filter").value === "shadow";
       $("av-status").textContent = (data.connected ? "" : "Deriv desconectado. ") +
-        (data.items.length ? "Hora local · Compatibilidad al observar la señal. Comprueba los límites actuales en Deriv." : "Sin registros en esta vista.");
-      $("av-list").replaceChildren(...data.items.map(alertRow));
+        (!data.items.length ? "Sin registros en esta vista." : simulation
+          ? "Simulación v2 sin validar · TP antes del SL para cada lado. «Ninguna» estima que ambos fallan. Sin órdenes ni alertas."
+          : "Hora local · Compatibilidad al observar la señal. Comprueba los límites actuales en Deriv.");
+      $("av-list").replaceChildren(...data.items.map(simulation ? shadowRow : alertRow));
     } catch (err) {
       if (id !== generation) return;
       lastPage = "";
@@ -601,6 +628,9 @@
       foot.appendChild(el("span", "", `motivo: ${reason}`));
       foot.appendChild(el("span", "mono", `cuerpo ${body} · ${row.sl_source ? `SL ${row.sl_source === "atr_fallback" ? "ATR" : "mecha"}` : ""}`));
       wrap.appendChild(foot);
+      if (row.shadow) {
+        wrap.appendChild(el("small", "av-caution", `Simulación v2 sin validar: ${actions[row.shadow.action]} · ${shadowReasons[row.shadow.reason]}`));
+      }
       dom.symbolsList.appendChild(wrap);
     }
 

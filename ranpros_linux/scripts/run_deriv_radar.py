@@ -57,6 +57,8 @@ from modules.radar_state import RadarState  # noqa: E402
 from modules.web_dashboard import DashboardServer  # noqa: E402
 from modules.compatibility_audit import CompatibilityAudit  # noqa: E402
 from modules.direction_audit import DirectionAudit  # noqa: E402
+from modules.volatility_model import VolatilityModel  # noqa: E402
+from modules.volatility_shadow import VolatilityShadow  # noqa: E402
 from modules.avisador import Journal  # noqa: E402
 from modules.avisador_push import FcmWorker  # noqa: E402
 
@@ -240,6 +242,7 @@ async def scan_once(
     confirm_ttl_seconds: int = 120,
     compatibility_audit: CompatibilityAudit | None = None,
     direction_audit: DirectionAudit | None = None,
+    volatility_shadow: VolatilityShadow | None = None,
 ) -> dict[str, Any]:
     """Escanea los símbolos una vez (vela M1 cerrada) y devuelve un resumen."""
     live = now is None
@@ -279,6 +282,13 @@ async def scan_once(
             if last_bar_by_symbol.get(symbol) == last_bar:
                 continue  # ya evaluada esta vela
 
+            comparison = None
+            if volatility and volatility_shadow is not None:
+                try:
+                    comparison = volatility_shadow.observe(
+                        connector.account_id, symbol, candles, time.time() if live else now)
+                except Exception as exc:
+                    logger.warning("Volatility v2 sin evaluación para %s: %s", symbol, type(exc).__name__)
             tick = await connector.get_tick(deriv_symbol)
             if tick is None:
                 logger.warning("%s: sin tick para entrada", deriv_symbol)
@@ -309,6 +319,7 @@ async def scan_once(
             details.append({
                 "symbol": symbol,
                 "experimental": volatility or diagnostics.get("risk_dist_atr") == 0,
+                "shadow": comparison,
                 "deriv_symbol": deriv_symbol,
                 "probability": prob,
                 "reason": diagnostics.get("reason") or "",
@@ -573,6 +584,14 @@ async def main() -> None:
     demo_audit = bool(compatibility_audit and token and environment == "demo")
     symbols = _load_symbols(mapper, demo_audit=demo_audit)
     direction_audit = DirectionAudit(compatibility_audit.path) if demo_audit else None
+    volatility_shadow = None
+    if demo_audit and any(e["symbol"] in VOLATILITY for e in symbols) and _env_bool("VOLATILITY_V2_SHADOW", True):
+        try:
+            v2 = VolatilityModel.load(ROOT / "config" / "volatility_v2")
+            volatility_shadow = VolatilityShadow(compatibility_audit.path, v2)
+            logger.info("Volatility v2: solo simulación, modelo %s sha=%s", v2.version, v2.sha[:12])
+        except Exception as exc:
+            logger.error("Simulación Volatility v2 desactivada: %s", type(exc).__name__)
     if not symbols:
         logger.critical("No hay símbolos configurados para el radar")
         raise SystemExit(1)
@@ -696,6 +715,7 @@ async def main() -> None:
             except Exception as exc:
                 logger.error("Avisador: Firebase no disponible (%s)", type(exc).__name__)
         dashboard = DashboardServer(
+            volatility_shadow=volatility_shadow,
             journal=journal,
             push_devices=push_worker.devices if push_worker else None,
             state=state,
@@ -781,6 +801,7 @@ async def main() -> None:
                     confirm_ttl_seconds=confirm_ttl_seconds,
                     compatibility_audit=compatibility_audit,
                     direction_audit=direction_audit,
+                    volatility_shadow=volatility_shadow,
                 )
                 state.record_scan(
                     result=result,

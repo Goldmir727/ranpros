@@ -11,6 +11,7 @@ const teal = Color(0xff47d7c6),
     coral = Color(0xffff857b);
 const views = {
   'all': 'Señales',
+  'shadow': 'Volatility v2 · simulación',
   'compatible': 'Compatibles',
   'volatility': 'Volatility',
   'boom_crash': 'Boom y Crash',
@@ -517,7 +518,9 @@ class _FeedState extends State<Feed> {
                 key: ValueKey('$view-${pages.last}'),
                 padding: const EdgeInsets.all(10),
                 itemCount: rows.length,
-                itemBuilder: (_, i) => SignalCard(rows[i], () => edit(rows[i])),
+                itemBuilder: (_, i) => view == 'shadow'
+                    ? SimulationCard(rows[i])
+                    : SignalCard(rows[i], () => edit(rows[i])),
               ),
             ),
             Row(
@@ -549,6 +552,67 @@ String stamp(Data r) =>
         .toLocal()
         .toString()
         .substring(0, 19);
+
+class SimulationCard extends StatelessWidget {
+  final Data row;
+  const SimulationCard(this.row, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const actions = {
+      'BUY': 'Comprar',
+      'SELL': 'Vender',
+      'ABSTAIN': 'Abstenerse',
+    };
+    const reasons = {
+      'stale': 'Vela desactualizada',
+      'invalid_history': 'Historial incompleto o vela inválida',
+      'neither': 'Riesgo de fallo en ambos sentidos',
+      'insufficient_edge': 'Ventaja insuficiente',
+      'close_scores': 'Diferencia insuficiente',
+      'edge': 'Supera el filtro de simulación',
+    };
+    const results = {
+      'sl': 'SL',
+      'tp': 'TP',
+      'ambiguous': 'Ambiguo',
+      'timeout': 'Sin toque',
+      'gap': 'Sin datos',
+    };
+    final scores = row['scores'] as List?;
+    String pct(int i) => '${(100 * (scores![i] as num)).toStringAsFixed(1)}%';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Text(
+              'Simulación v2 sin validar · ${stamp(row)}',
+              style: const TextStyle(color: amber),
+            ),
+            Text(
+              '${row['symbol']} · ${actions[row['action']]}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(reasons[row['reason']] ?? 'Sin evaluación'),
+            if (scores != null) ...[
+              Text(
+                'TP antes de SL · Compra ${pct(0)} · Venta ${pct(1)}\nNinguna alcanza TP primero: ${pct(2)}',
+              ),
+              Text(
+                row['buy'] == null
+                    ? 'Pendiente · 60 M1'
+                    : 'Compra: ${results[row['buy']]} · Venta: ${results[row['sell']]}',
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class SignalCard extends StatelessWidget {
   final Data r;

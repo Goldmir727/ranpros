@@ -101,6 +101,14 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
             return response.status, data
 
         self.assertEqual(request(None)[0], 401)
+        self.assertEqual(request(None, query="?view=shadow")[0], 401)
+        self.assertEqual(request(web, query="?view=shadow")[0], 503)
+        shadow = Mock()
+        shadow.page.return_value = {"items": [{"action": "ABSTAIN"}], "next": None}
+        server.volatility_shadow = shadow
+        simulation = request(phone, query="?view=shadow&before=50")[1]
+        self.assertEqual(simulation["items"][0]["action"], "ABSTAIN")
+        shadow.page.assert_called_once_with("DOT1", 50)
         push_route = "/api/avisador/push"
         registration = dict(installation="a"*32, enabled=True, confidence_only=False, token="a"*80)
         self.assertEqual(request(None, registration, route=push_route)[0], 401)

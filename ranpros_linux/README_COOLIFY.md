@@ -22,6 +22,77 @@ Importante: en la API v1 los índices Boom/Crash solo ofrecen `ACCU`, `MULTUP`
 y `MULTDOWN` (no CALL/PUT binario); por eso el mapper traduce BUY→`MULTUP` y
 SELL→`MULTDOWN` con multiplicador (sin duración).
 
+### Volatility v2: comprar, vender o abstenerse (simulación)
+
+**Estado de la versión `volatility_v2_2026-12-30`: no validada.** Ninguna
+política cumplió la cobertura mínima de ambos sentidos en validación. Se
+conserva el primer candidato predefinido para observar su comportamiento.
+En la semana de prueba produjo 262 decisiones BUY y cero SELL; tras limitar
+solapamientos, 218 simulaciones sumaron +4,06 R brutas y −6,84 R con el coste
+supuesto. Abstenerse siempre dio 0 R. No usar como recomendación de entrada.
+
+La v2 se carga en paralelo al modelo original en **Options demo** con
+`COMPATIBILITY_AUDIT_ENABLED=true` y `VOLATILITY_V2_SHADOW=true` (predeterminado).
+Conserva `EXECUTE_ENABLED=false`, `DASHBOARD_MANUAL_EXECUTION=false` y
+`DASHBOARD_ALLOW_REAL=false`. Para medir los 13 Volatility usa `RADAR_SYMBOLS=VOLATILITY`.
+Mantén las 700 velas de historial por símbolo. Después de redeplegar, comprueba
+`Volatility v2: solo simulación` en los logs. En Avisador, selecciona
+**Volatility v2 · simulación**. Si se desactiva o falla el SHA, el radar
+original sigue funcionando. La v2 no genera propuestas, compras, entradas
+en el diario ni push. Las alertas existentes provienen de la v1.
+
+Se ajustan tres regresiones logísticas independientes por objetivo, compartidas
+por los 13 índices, con las 30 variables OHLC de siempre y escalado por símbolo.
+Se evalúan ambas orientaciones sobre cada vela válida aunque el cuerpo sea
+pequeño o la v1 la descarte. Las dos primeras estimaciones son de tocar TP antes
+del SL para cada lado. La tercera estima que ninguna alcance TP primero.
+No se fuerza que sumen 100 %. Sobre una misma apertura y con niveles simétricos,
+la decisión contempla:
+
+- abstenerse cuando la estimación de fallo conjunto supera el límite de veto;
+- abstenerse si la diferencia entre lados es insuficiente o si la mejor
+  estimación `p × 2,5 − 1 − 0,05` no supera el mínimo de la política;
+- si pasa ambos filtros, elegir el lado con mayor estimación.
+
+`R` es la distancia al SL en precio; se toma el máximo entre la mecha original
+y 0,5 ATR. Se usa RR 1,5 y apertura teórica de la vela siguiente. Un doble
+toque M1 ambiguo se conserva como tal en pantalla y se penaliza como SL en el
+entrenamiento. El simulador aplica pérdidas por apertura más allá del stop y,
+si no se toca ningún límite en 60 velas, marca al cierre final. El coste de
+0,05 R por operación es una hipótesis, no una medición de comisiones, spread,
+deslizamiento ni de la ejecución disponible al llegar el aviso.
+
+En la terminal del contenedor, una vez transcurrida al menos una hora:
+
+```sh
+python scripts/report_direction.py --v2 --db /app/data/compatibility.sqlite3 --hours 24
+```
+
+`volatility_shadow` conserva decisiones separadas por cuenta, hash, símbolo y
+vela. Las cifras en vivo cuentan todas las decisiones y pueden solaparse.
+El informe offline aplica una posición simultánea por símbolo y mínimo cinco
+minutos entre entradas. No impone un máximo de posiciones global de cartera.
+No se deben interpretar las sumas de R como variación del saldo de Options.
+
+#### Reproducir el entrenamiento fuera del VPS
+
+```sh
+python scripts/fetch_volatility.py --end 2026-12-30 --days 42
+python scripts/train_volatility.py --output data/volatility_run
+```
+
+La descarga pública escribe `.npy` en `data/volatility` sin rellenar huecos.
+La primera fase usa 28 días, la validación 7 y la prueba los últimos 7.
+Se excluyen etiquetas que cruzarían cada corte y se exige historial continuo.
+Solo entrenamiento fija recortes, escalas y pesos. La validación compara
+12 políticas por R neta, con 100 operaciones y 20 por sentido como mínimo.
+Sin candidatos suficientes se conserva la primera como referencia de investigación.
+El artefacto queda congelado antes de evaluar la prueba. No sobrescribe
+directorios existentes. Los hashes de los datos, comparación contra v1 y
+abstención, sensibilidad al coste y resultados por índice están en
+`config/volatility_v2/evaluation.json`. Probar más políticas sobre estas
+mismas fechas requeriría otra muestra final independiente.
+
 ### Prueba de Volatility y diagnóstico de dirección
 
 Con `COMPATIBILITY_AUDIT_ENABLED=true`, cuenta autenticada y
