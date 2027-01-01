@@ -141,6 +141,7 @@
   // ------------------------------------------------------------------ auth
   function showLogin() {
     $("av-dialog").close();
+    $("av-symbol").value = $("history-symbol").value = "";
     switchView(false);
     stopPolling();
     currentState = null;
@@ -220,6 +221,24 @@
     yes: "Sí", no: "No", unknown: "No sé",
   };
   let pages = [null], nextPage, generation = 0, lastPage = "", edited, reading = false;
+  let feedSymbols = [];
+  function symbolOptions(select, names) {
+    const key = JSON.stringify(names);
+    if (select.dataset.names === key) return;
+    const selected = select.value;
+    select.dataset.names = key;
+    select.replaceChildren(new Option("Todos los índices", ""),
+      ...names.map(name => new Option(name.replace(/ Index$/, ""), name)));
+    select.value = names.includes(selected) ? selected : "";
+  }
+  function updateFeedSymbols() {
+    const view = $("av-filter").value;
+    symbolOptions($("av-symbol"), feedSymbols.filter(name => {
+      const volatility = name.startsWith("Volatility ");
+      if (view === "shadow" || view === "volatility") return volatility;
+      return view !== "boom_crash" || !volatility;
+    }));
+  }
   function switchView(alerts) {
     $("radar-view").hidden = alerts;
     $("alerts").hidden = !alerts;
@@ -230,7 +249,9 @@
   }
   $("radar-tab").onclick = () => switchView(false);
   $("alerts-tab").onclick = () => switchView(true);
-  $("av-filter").onchange = () => switchView(true);
+  $("av-filter").onchange = () => { updateFeedSymbols(); switchView(true); };
+  $("av-symbol").onchange = () => switchView(true);
+  $("history-symbol").onchange = renderHistory;
   $("av-next").onclick = () => { pages.push(nextPage); loadAlerts(true); };
   $("av-prev").onclick = () => { pages.pop(); loadAlerts(true); };
 
@@ -304,8 +325,13 @@
     reading = true;
     const before = pages.at(-1);
     try {
-      const data = await apiFetch(`/api/avisador?view=${$("av-filter").value}${before ? `&before=${before}` : ""}`);
+      const query = new URLSearchParams({view: $("av-filter").value});
+      if ($("av-symbol").value) query.set("symbol", $("av-symbol").value);
+      if (before) query.set("before", before);
+      const data = await apiFetch(`/api/avisador?${query}`);
       if (id !== generation || lastPage === JSON.stringify(data)) return;
+      feedSymbols = data.symbols || [];
+      updateFeedSymbols();
       lastPage = JSON.stringify(data);
       nextPage = data.next;
       $("av-prev").disabled = pages.length < 2;
@@ -550,8 +576,14 @@
 
   function renderHistory() {
     const signals = currentState.signals || [];
-    const rows = signals.slice(0, 60);
+    const select = $("history-symbol");
+    const sources = [...(currentState.symbols || []), ...signals];
+    symbolOptions(select, [...new Set(sources.map(s => s.symbol).filter(Boolean))]);
+    const rows = signals.filter(s => !select.value || s.symbol === select.value).slice(0, 60);
     dom.historyBody.replaceChildren();
+    dom.historyEmpty.textContent = select.value
+      ? "Sin señales para este índice en el historial de la sesión."
+      : "Todavía no hay señales registradas en esta sesión.";
     dom.historyEmpty.hidden = rows.length > 0;
     for (const sig of rows) {
       const tr = el("tr");

@@ -108,6 +108,24 @@ class ActionTests(unittest.TestCase):
 
 
 class ShadowTests(unittest.IsolatedAsyncioTestCase):
+    def test_filter_standard_and_one_second_before_pagination(self):
+        with tempfile.TemporaryDirectory() as temp:
+            model = SimpleNamespace(sha="sha", version="test", evaluate=lambda *_: dict(
+                action="ABSTAIN", scores=None, risk=None, reason="stale"))
+            shadow = VolatilityShadow(Path(temp)/"audit.db", model)
+            standard, fast = "Volatility 100 Index", "Volatility 100 (1s) Index"
+            for i in range(1, 32):
+                for symbol in (standard, fast):
+                    shadow.observe("demo", symbol, [{"time": i*60}], i*60+60)
+            first = shadow.page("demo", symbol=standard)
+            self.assertEqual(len(first["items"]), 30)
+            self.assertEqual({r["symbol"] for r in first["items"]}, {standard})
+            self.assertEqual(first["items"][0]["time"], 1920)
+            second = shadow.page("demo", before=first["next"], symbol=standard)
+            self.assertEqual([r["time"] for r in second["items"]], [120])
+            self.assertIsNone(second["next"])
+            self.assertEqual(shadow.page("demo", symbol=fast)["items"][0]["symbol"], fast)
+
     def test_missing_future_is_a_gap_and_does_not_change_the_prediction(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)/"audit.db"

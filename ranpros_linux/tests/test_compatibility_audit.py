@@ -106,9 +106,16 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
         shadow = Mock()
         shadow.page.return_value = {"items": [{"action": "ABSTAIN"}], "next": None}
         server.volatility_shadow = shadow
-        simulation = request(phone, query="?view=shadow&before=50")[1]
+        query = urlencode(dict(view="shadow", before=50, symbol="Volatility 100 Index"))
+        simulation = request(phone, query="?"+query)[1]
         self.assertEqual(simulation["items"][0]["action"], "ABSTAIN")
-        shadow.page.assert_called_once_with("DOT1", 50)
+        shadow.page.assert_called_once_with("DOT1", 50, symbol="Volatility 100 Index")
+        self.assertIn("Volatility 100 Index", simulation["symbols"])
+        self.assertIn("Volatility 100 (1s) Index", simulation["symbols"])
+        self.assertEqual(request(web, query="?symbol=Volatility+100+Index")[1]["items"], [])
+        self.assertEqual(request(phone, query="?symbol=Crash+500+Index")[1]["items"][0]["symbol"],
+                         "Crash 500 Index")
+        self.assertEqual(request(web, query="?symbol=unknown")[0], 400)
         push_route = "/api/avisador/push"
         registration = dict(installation="a"*32, enabled=True, confidence_only=False, token="a"*80)
         self.assertEqual(request(None, registration, route=push_route)[0], 401)
@@ -191,6 +198,26 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
         journal.save("DOT1", dict(key=row["key"], revision=0, decision="taken",
                                   entry=None, result=None, touched="unknown"))
         self.assertEqual(journal.page("DOT1", "open")["items"][0]["key"], row["key"])
+
+    async def test_exact_symbol_before_pagination_and_in_journal(self):
+        journal = Journal(self.path)
+        standard, fast = "Volatility 100 Index", "Volatility 100 (1s) Index"
+        for i in range(31):
+            for symbol in (standard, fast):
+                self.sig.update(symbol=symbol, signal_bar_time=(i+1)*60)
+                await self.observe()
+        first = journal.page("DOT1", "compatible", symbol=standard)
+        self.assertEqual([r["key"][-1] for r in first["items"]], list(range(1860, 60, -60)))
+        self.assertEqual({r["symbol"] for r in first["items"]}, {standard})
+        second = journal.page("DOT1", "compatible", before=first["next"], symbol=standard)
+        self.assertIsNone(second["next"])
+        self.assertEqual(len(second["items"]), 1)
+        row = second["items"][0]
+        journal.save("DOT1", dict(key=row["key"], revision=0, decision="taken",
+                                  entry=None, result=None, touched=None))
+        for view in ("journal", "open"):
+            self.assertEqual(journal.page("DOT1", view, symbol=standard)["items"][0]["key"], row["key"])
+            self.assertFalse(journal.page("DOT1", view, symbol=fast)["items"])
 
     async def test_missing_minima_not_verified(self):
         self.connector.proposal.return_value = {"id": "p"}

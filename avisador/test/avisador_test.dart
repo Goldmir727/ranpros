@@ -40,7 +40,62 @@ class FakeApi extends Api {
   }
 }
 
+class FilterApi extends Api {
+  FilterApi() : super(server('https://example.org'));
+  late Map<String, String> query;
+  @override
+  Future<Data> call(String path, [Data? body]) async {
+    query = Uri.parse(path).queryParameters;
+    return {
+      'symbols': [
+        'Volatility 100 Index',
+        'Volatility 100 (1s) Index',
+        'Crash 500 Index',
+      ],
+      'items': [],
+      'next': query.containsKey('before') ? null : 70,
+    };
+  }
+}
+
 void main() {
+  testWidgets('filtra por índice, conserva el filtro y reinicia la página', (
+    tester,
+  ) async {
+    final api = FilterApi();
+    addTearDown(api.close);
+    await tester.pumpWidget(MaterialApp(home: Feed(api)));
+    await tester.pumpAndSettle();
+    Future<void> tap(String text) async {
+      final target = find.text(text).last;
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Anteriores');
+    expect(api.query['before'], '70');
+    await tap('Todos los índices');
+    await tap('Volatility 100');
+    expect(api.query, {'view': 'all', 'symbol': 'Volatility 100 Index'});
+    await tap('Volatility v2 · simulación');
+    await tap('Anteriores');
+    expect(api.query, {
+      'view': 'shadow',
+      'symbol': 'Volatility 100 Index',
+      'before': '70',
+    });
+    await tap('Volatility 100');
+    await tap('Volatility 100 (1s)');
+    expect(api.query, {
+      'view': 'shadow',
+      'symbol': 'Volatility 100 (1s) Index',
+    });
+    await tap('Boom y Crash');
+    expect(api.query, {'view': 'boom_crash'});
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('la simulación v2 no permite registrar ni ejecutar', (
     tester,
   ) async {

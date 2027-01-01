@@ -39,6 +39,8 @@ class VolatilityShadow:
                 reason TEXT NOT NULL, risk REAL, buy TEXT, sell TEXT,
                 PRIMARY KEY(account, sha, symbol, bar_time))""")
             db.execute("""CREATE INDEX IF NOT EXISTS shadow_feed ON volatility_shadow(account, sha)""")
+            db.execute("""CREATE INDEX IF NOT EXISTS shadow_by_symbol
+                ON volatility_shadow(account, sha, symbol)""")
             db.execute("""CREATE INDEX IF NOT EXISTS shadow_pending
                 ON volatility_shadow(account, sha, symbol, bar_time)
                 WHERE buy IS NULL AND risk IS NOT NULL""")
@@ -67,15 +69,19 @@ class VolatilityShadow:
                                (buy, sell, rowid))
         return record
 
-    def page(self, account, before=None):
+    def page(self, account, before=None, *, symbol=None):
         if before is not None and not 0 < before < 2**63:
             raise ValueError
         with database(self.path) as db:
             db.row_factory = sqlite3.Row
-            rows = db.execute("""SELECT rowid, symbol, bar_time, action, scores, reason, buy, sell
-                FROM volatility_shadow WHERE account=? AND sha=? AND rowid<?
-                ORDER BY rowid DESC LIMIT 31""",
-                (account, self.model.sha, before or 2**63-1)).fetchall()
+            params = [account, self.model.sha, before or 2**63-1]
+            condition = ""
+            if symbol is not None:
+                condition = "AND symbol=?"
+                params.append(symbol)
+            rows = db.execute(f"""SELECT rowid, symbol, bar_time, action, scores, reason, buy, sell
+                FROM volatility_shadow WHERE account=? AND sha=? AND rowid<? {condition}
+                ORDER BY rowid DESC LIMIT 31""", params).fetchall()
         items = [dict(symbol=r["symbol"], time=r["bar_time"]+60, action=r["action"],
                       scores=json.loads(r["scores"]), reason=r["reason"],
                       buy=r["buy"], sell=r["sell"]) for r in rows[:30]]

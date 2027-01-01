@@ -24,6 +24,12 @@ observación sin registrar: marca «No tomada», abre «Diario» en la web y
 comprueba la misma hora y símbolo. Solo registra operaciones que hayas
 realizado tú. No se envían órdenes.
 
+Desde la versión 0.3.1, toca **Todos los índices** y elige, por ejemplo,
+**Volatility 100**. **Volatility 100 (1s)** es una opción independiente.
+Cambiar de índice muestra primero sus registros más recientes. El filtro
+se conserva al paginar y al cambiar entre vistas compatibles, incluida la
+simulación v2. Requiere el servidor actualizado y no afecta a los avisos push.
+
 ### Notificaciones para Android
 
 1. En [Firebase Console](https://console.firebase.google.com/), registra la app

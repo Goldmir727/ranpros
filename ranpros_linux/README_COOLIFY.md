@@ -350,7 +350,12 @@ SQLite, sin alterar `observations` ni el informe. Cambiar a «No tomada»
 borra los datos de cierre. «Sin cerrar» filtra tomadas sin resultado.
 
 La [app Flutter](../avisador/README.md) y la web usan `GET /api/avisador`
-con `view=all|compatible|open|journal` y `before` opcional (cursor `next`).
+con `view=all|compatible|volatility|boom_crash|shadow|open|journal` y `before`
+opcional (cursor `next`). El selector «Todos los índices» usa el catálogo
+`symbols` de la respuesta. El parámetro opcional `symbol` filtra por nombre
+exacto antes de paginar, por ejemplo `?view=shadow&symbol=Volatility+100+Index`.
+El «Historial de señales» del radar tiene su propio filtro para la sesión.
+Los filtros de pantalla no cambian `RADAR_SYMBOLS` ni las notificaciones.
 `POST /api/avisador` recibe `key`, `revision`, `decision`, `entry`, `result`
 y `touched` con la misma sesión y cabecera que el panel. Un 409 indica
 edición simultánea: vuelve a abrir el registro antes de guardar. La clave

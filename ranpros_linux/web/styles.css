@@ -423,12 +423,18 @@ button, input {
 }
 #av-dialog::backdrop { background:#020a10cc; }
 #av-form, #av-fields, #av-form label { display:grid; gap:10px; }
-#av-filter, #av-form select, #av-entry {
+.av-filters { display:flex; flex-wrap:wrap; gap:10px; max-width:100%; }
+.av-filters select { flex:1 1 auto; }
+#history-symbol { max-width:100%; margin-bottom:14px; }
+#history-symbol, .av-filters select, #av-form select, #av-entry {
   background:var(--bg); color:var(--text); padding:11px; border:1px solid var(--line-strong);
   border-radius:8px; font:16px var(--font-sans); min-width:0;
 }
 @media(max-width:1050px) { .av-row { grid-template-columns:1fr 1fr; } }
-@media(max-width:600px) { .av-row { grid-template-columns:1fr; gap:8px; } }
+@media(max-width:600px) {
+  .av-row { grid-template-columns:1fr; gap:8px; }
+  .av-filters, .av-filters select, #history-symbol { width:100%; }
+}
 
 .layout {
   width: min(1440px, 100%);

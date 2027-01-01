@@ -172,6 +172,14 @@ class _FeedState extends State<Feed> {
   late final Timer timer;
   final pages = <int?>[null];
   String view = 'all', error = '';
+  String symbol = '';
+  List<String> symbols = const [];
+  Iterable<String> get visibleSymbols => symbols.where((name) {
+    final volatility = name.startsWith('Volatility ');
+    if (view == 'shadow' || view == 'volatility') return volatility;
+    if (view == 'boom_crash') return !volatility;
+    return true;
+  });
   Data? data;
   int generation = 0;
   bool loading = false, editing = false, exiting = false;
@@ -387,11 +395,18 @@ class _FeedState extends State<Feed> {
     final id = ++generation;
     loading = true;
     try {
-      final page = await widget.api.call(
-        'avisador?view=$view${pages.last == null ? '' : '&before=${pages.last}'}',
-      );
+      final query = Uri(
+        queryParameters: {
+          'view': view,
+          if (symbol.isNotEmpty) 'symbol': symbol,
+          if (pages.last != null) 'before': pages.last.toString(),
+        },
+      ).query;
+      final page = await widget.api.call('avisador?$query');
       if (mounted && id == generation) {
         setState(() {
+          symbols = (page['symbols'] as List?)?.cast<String>() ?? const [];
+          if (!symbols.contains(symbol)) symbol = '';
           data = page;
           error = '';
         });
@@ -418,6 +433,17 @@ class _FeedState extends State<Feed> {
       error = '';
     });
     load();
+  }
+
+  void filter({String? nextView, String? nextSymbol}) {
+    change(() {
+      view = nextView ?? view;
+      symbol = nextSymbol ?? symbol;
+      if (!visibleSymbols.contains(symbol)) symbol = '';
+      pages
+        ..clear()
+        ..add(null);
+    });
   }
 
   Future<void> edit(Data row) async {
@@ -490,17 +516,37 @@ class _FeedState extends State<Feed> {
                       child: ChoiceChip(
                         label: Text(v.value),
                         selected: view == v.key,
-                        onSelected: (_) => change(() {
-                          view = v.key;
-                          pages
-                            ..clear()
-                            ..add(null);
-                        }),
+                        onSelected: (_) => filter(nextView: v.key),
                       ),
                     ),
                 ],
               ),
             ),
+            if (symbols.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
+                child: DropdownButton<String>(
+                  value: symbol,
+                  isExpanded: true,
+                  menuMaxHeight: 420,
+                  icon: const Icon(Icons.filter_list),
+                  items: [
+                    const DropdownMenuItem(
+                      value: '',
+                      child: Text('Todos los índices'),
+                    ),
+                    for (final name in visibleSymbols)
+                      DropdownMenuItem(
+                        value: name,
+                        child: Text(name.replaceFirst(RegExp(r' Index$'), '')),
+                      ),
+                  ],
+                  onChanged: (value) => filter(nextSymbol: value),
+                ),
+              ),
             if (error.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.all(16),
@@ -515,7 +561,7 @@ class _FeedState extends State<Feed> {
               ),
             Expanded(
               child: ListView.builder(
-                key: ValueKey('$view-${pages.last}'),
+                key: ValueKey('$view-$symbol-${pages.last}'),
                 padding: const EdgeInsets.all(10),
                 itemCount: rows.length,
                 itemBuilder: (_, i) => view == 'shadow'

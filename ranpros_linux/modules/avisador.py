@@ -15,13 +15,15 @@ class Journal:
                        ON observations(account, environment)""")
             db.execute("""CREATE INDEX IF NOT EXISTS observations_outcomes
                        ON observations(account, environment, outcome)""")
+            db.execute("""CREATE INDEX IF NOT EXISTS observations_by_symbol
+                       ON observations(account, environment, symbol)""")
             db.execute("""CREATE TABLE IF NOT EXISTS journal (
                 account TEXT, environment TEXT, model_sha TEXT, symbol TEXT, bar_time INTEGER,
                 revision INTEGER NOT NULL, decision TEXT NOT NULL, entry REAL,
                 result TEXT, tp TEXT, updated_at REAL NOT NULL,
                 PRIMARY KEY(account, environment, model_sha, symbol, bar_time))""")
 
-    def page(self, account, view="all", before=None):
+    def page(self, account, view="all", before=None, *, symbol=None):
         filters = {"all": "", "compatible": "AND outcome='compatible'",
                    "volatility": "AND symbol LIKE 'Volatility %'",
                    "boom_crash": "AND (symbol LIKE 'Boom %' OR symbol LIKE 'Crash %')",
@@ -33,11 +35,16 @@ class Journal:
             # Empezar por las decisiones evita recorrer todas las velas sin registrar.
             source = ("journal CROSS JOIN observations o" if view in ("journal", "open")
                       else "observations o LEFT JOIN journal")
+            params = [account, before or 2**63-1]
+            condition = filters[view]
+            if symbol is not None:
+                condition += " AND o.symbol=?"
+                params.append(symbol)
             rows = db.execute(f"""SELECT o.rowid AS cursor, o.*, revision, decision,
                 entry, result, tp, updated_at FROM {source}
                 USING(account, environment, model_sha, symbol, bar_time)
-                WHERE account=? AND environment='demo' AND o.rowid < ? {filters[view]}
-                ORDER BY o.rowid DESC LIMIT 31""", (account, before or 2**63-1)).fetchall()
+                WHERE account=? AND environment='demo' AND o.rowid < ? {condition}
+                ORDER BY o.rowid DESC LIMIT 31""", params).fetchall()
         return {"items": [self._item(r) for r in rows[:30]],
                 "next": rows[29]["cursor"] if len(rows) > 30 else None}
 

@@ -71,6 +71,9 @@ class DashboardServer:
         self.state = state
         self.manager = manager
         self.journal = journal
+        # Catálogo completo: permite consultar índices fuera del escaneo actual.
+        self.feed_symbols = [s["symbol"] for s in json.loads(
+            (ROOT / "config" / "radar_symbols.json").read_bytes())["symbols"]] if journal else []
         self.push_devices = push_devices
         self.volatility_shadow = volatility_shadow
         self.loop = loop
@@ -411,14 +414,19 @@ def _make_handler(ctx: DashboardServer) -> type[BaseHTTPRequestHandler]:
                         return
                     view = q.get("view", ["all"])[0]
                     before = int(q["before"][0]) if "before" in q else None
+                    symbols = q.get("symbol", [])
+                    if len(symbols) > 1 or (symbols and symbols[0] not in ctx.feed_symbols):
+                        raise ValueError
+                    symbol = symbols[0] if symbols else None
                     if view == "shadow":
                         if not ctx.volatility_shadow:
                             self._send_json(503, {"error": "Volatility v2 no está activo en esta medición."})
                             return
-                        page = ctx.volatility_shadow.page(account, before)
+                        page = ctx.volatility_shadow.page(account, before, symbol=symbol)
                     else:
-                        page = ctx.journal.page(account, view, before)
-                    self._send_json(200, dict(ok=True, account=account, connected=conn["connected"], **page))
+                        page = ctx.journal.page(account, view, before, symbol=symbol)
+                    self._send_json(200, dict(ok=True, account=account, connected=conn["connected"],
+                                              symbols=ctx.feed_symbols, **page))
             except (ValueError, OverflowError, UnicodeError):
                 self._send_json(400, {"error": "Datos del diario inválidos."})
             except LookupError:

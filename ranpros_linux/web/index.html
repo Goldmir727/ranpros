@@ -104,6 +104,9 @@
             </div>
             <button id="refresh-btn" class="btn btn-ghost btn-small" type="button">Actualizar</button>
           </div>
+          <select id="history-symbol" aria-label="Filtrar historial por índice">
+            <option value="">Todos los índices</option>
+          </select>
           <div class="table-wrap">
             <table class="signals-table">
               <thead>
@@ -176,13 +179,18 @@
     <main id="alerts" hidden>
       <div class="av-tools">
         <div><h2>Options demo</h2>Registro manual · No se envían órdenes a Deriv.</div>
-        <select id="av-filter" aria-label="Filtrar señales">
-          <option value="all">Todas las señales</option><option value="compatible">Compatibles</option>
-          <option value="volatility">Volatility · experimental</option>
-          <option value="shadow">Volatility v2 · simulación</option>
-          <option value="boom_crash">Boom y Crash</option>
-          <option value="open">Tomadas sin cerrar</option><option value="journal">Diario</option>
-        </select>
+        <div class="av-filters">
+          <select id="av-filter" aria-label="Filtrar señales">
+            <option value="all">Todas las señales</option><option value="compatible">Compatibles</option>
+            <option value="volatility">Volatility · experimental</option>
+            <option value="shadow">Volatility v2 · simulación</option>
+            <option value="boom_crash">Boom y Crash</option>
+            <option value="open">Tomadas sin cerrar</option><option value="journal">Diario</option>
+          </select>
+          <select id="av-symbol" aria-label="Filtrar entradas por índice">
+            <option value="">Todos los índices</option>
+          </select>
+        </div>
       </div>
       <p id="av-status" role="status"></p>
       <div id="av-list"></div>
