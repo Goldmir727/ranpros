@@ -23,6 +23,8 @@ class Journal:
 
     def page(self, account, view="all", before=None):
         filters = {"all": "", "compatible": "AND outcome='compatible'",
+                   "volatility": "AND symbol LIKE 'Volatility %'",
+                   "boom_crash": "AND (symbol LIKE 'Boom %' OR symbol LIKE 'Crash %')",
                    "journal": "", "open": "AND decision='taken' AND result IS NULL"}
         if view not in filters or (before is not None and not 0 < before < 2**63):
             raise ValueError
@@ -43,7 +45,11 @@ class Journal:
     def _item(row):
         payload = json.loads(row["payload"])
         s, c, limits = payload["signal"], payload["contract"], payload["limits"]
+        experiment = s.get("experiment")
+        if not experiment and s.get("risk_dist_atr") == 0:
+            experiment = "zero_wick"
         return dict(key=[row[k] for k in ("account", "model_sha", "symbol", "bar_time")],
+                    experiment=experiment,
                     symbol=row["symbol"], time=row["observed_at"], outcome=row["outcome"],
                     direction=s["direction"], reference=s["suggested_price"], sl=s["sl"], tp=s["tp"],
                     contract=c["contract_type"].upper(), multiplier=c["multiplier"],

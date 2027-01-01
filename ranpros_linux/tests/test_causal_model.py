@@ -176,6 +176,7 @@ class CandleAndSignalTests(unittest.TestCase):
         self.assertAlmostEqual(d["risk_dist_atr"], 0.0)
         s = d["signal"]
         self.assertEqual(s["sl_source"], "atr_fallback")
+        self.assertEqual(s["experiment"], "zero_wick")
         self.assertAlmostEqual(s["sl_distance"], 0.5 * s["atr_m1"], places=9)
         self.assertAlmostEqual(s["tp_distance"], s["sl_distance"] * 1.5, places=9)
         self.assertAlmostEqual(s["sl"], 120.0 - s["sl_distance"], places=9)

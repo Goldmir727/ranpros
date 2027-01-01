@@ -415,7 +415,7 @@ button, input {
 .av-row strong { display:block; font-size:16px; }
 .av-row b { font: 600 14px var(--font-mono); }
 .av-good { color:var(--teal); }
-.av-caution, #av-warning { color:var(--amber); }
+.av-caution, .av-row small.av-caution, #av-warning { color:var(--amber); }
 #av-error { color:var(--coral); }
 #av-dialog {
   width:min(400px,94vw); background:var(--panel); color:var(--text);

@@ -104,6 +104,8 @@ class DerivExecutor:
 
     async def execute(self, contract: DerivContract) -> dict[str, Any]:
         """Abre un contrato en Deriv (serializado con otras ejecuciones)."""
+        if contract.symbol.startswith(("R_", "1HZ")):
+            return {"success": False, "error": "Volatility: solo medición experimental"}
         async with self._exec_lock:
             return await self._execute_unlocked(contract)
 

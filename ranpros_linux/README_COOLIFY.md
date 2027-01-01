@@ -20,7 +20,59 @@ docker exec "$(docker ps --format '{{.Names}}' --filter name=ranpros-deriv-radar
 
 Importante: en la API v1 los índices Boom/Crash solo ofrecen `ACCU`, `MULTUP`
 y `MULTDOWN` (no CALL/PUT binario); por eso el mapper traduce BUY→`MULTUP` y
-SELL→`MULTDOWN` con multiplicador (100–400, sin duración).
+SELL→`MULTDOWN` con multiplicador (sin duración).
+
+### Prueba de Volatility y diagnóstico de dirección
+
+Con `COMPATIBILITY_AUDIT_ENABLED=true`, cuenta autenticada y
+`DERIV_ENVIRONMENT=demo`, el radar incluye 13 índices Volatility experimentales
+además de los cuatro Boom/Crash. Para probar solo los nuevos, usa
+`RADAR_SYMBOLS=VOLATILITY`. Para un subconjunto usa códigos separados por comas,
+por ejemplo `RADAR_SYMBOLS=R_50,R_100,1HZ75V`. Sin filtro se observan los 17.
+Estándar: 10/25/50/75/100. De un segundo: 10/15/25/30/50/75/90/100.
+Todas las velas siguen siendo M1. Conserva `EXECUTE_ENABLED=false`,
+`DASHBOARD_MANUAL_EXECUTION=false` y `DASHBOARD_ALLOW_REAL=false`.
+
+Solo para las propuestas experimentales se consulta `contracts_for` y se usa
+el menor multiplicador anunciado para ese símbolo y sentido; puede ser superior
+a 100. Sin multiplicador verificable no se cotiza. No hay órdenes de Volatility.
+Se conserva el modelo congelado con umbral 0,29 y un filtro provisional de
+cuerpo ≥ 0,20 ATR para Volatility. El valor del modelo es exploratorio fuera
+de su población de entrenamiento. La app, los avisos compatibles y la web
+identifican también las velas sin mecha de riesgo como experimentales:
+el entrenamiento las excluyó. No pasan a ejecución. La ruta automática
+además exige MEDIUM/HIGH, aunque se desactive el modo de medición.
+
+La dirección original sigue el cuerpo de la última vela cerrada. El modelo
+puntúa esa dirección, no el sentido del siguiente movimiento. En modo demo de
+medición, `direction_trials` registra por separado los casos que superan el
+filtro de cuerpo con riesgo positivo, incluidos los rechazados por el umbral.
+Después de 60 M1 cerradas se comparan BUY y SELL con la misma distancia al
+stop, RR 1,5 y entrada teórica en la apertura siguiente. En la terminal del
+contenedor:
+
+```sh
+python scripts/report_direction.py --db /app/data/compatibility.sqlite3 --hours 24
+```
+
+`candle` indica la dirección original y `selected` si pasó el motor de señal
+antes de cotizar. `pending` espera el horizonte; `gap` indica velas faltantes;
+`ambiguous` indica que una M1 alcanzó ambos límites y se desconoce el orden.
+Las ventanas se solapan y no incluyen latencia, spread ni costes de Options;
+los conteos de TP y SL no miden rentabilidad. No se usan como entradas del
+modelo ni se mezclan con el diario o la medición de compatibilidad.
+
+Para analizar precios públicos recientes sin leer SQLite ni la cuenta:
+
+```sh
+python scripts/report_direction.py --bars 1440 --symbols CRASH500 CRASH1000 R_50 R_100
+```
+
+Sin `--symbols` se incluyen los 17. `before_next_m1_2atr` cuenta la dirección
+elegida antes de una excursión de al menos dos ATR desde la apertura de la M1
+siguiente. Es una aproximación por velas, no una detección de spikes por ticks.
+La descarga reserva 60 velas posteriores para cerrar la evaluación. Usa
+`--sl-floor` si el piso configurado difiere de 0,5 ATR.
 
 ## Paso 1: Subir el código al VPS
 

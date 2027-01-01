@@ -26,6 +26,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from copy import copy
 import os
 import sys
 import time
@@ -47,6 +48,7 @@ from modules.deriv_connector import (  # noqa: E402
 from modules.deriv_executor import DerivExecutor  # noqa: E402
 from modules.deriv_signal_mapper import (  # noqa: E402
     SignalMapper,
+    VOLATILITY,
     contract_to_log_line,
     estimated_loss_at_stop,
 )
@@ -54,6 +56,7 @@ from modules.manual_execution import ManualExecutionManager  # noqa: E402
 from modules.radar_state import RadarState  # noqa: E402
 from modules.web_dashboard import DashboardServer  # noqa: E402
 from modules.compatibility_audit import CompatibilityAudit  # noqa: E402
+from modules.direction_audit import DirectionAudit  # noqa: E402
 from modules.avisador import Journal  # noqa: E402
 from modules.avisador_push import FcmWorker  # noqa: E402
 
@@ -86,17 +89,21 @@ def _env_bool(name: str, default: bool = False) -> bool:
     return raw.strip().lower() in ("1", "true", "yes", "on", "si", "sí")
 
 
-def _load_symbols(mapper: SignalMapper) -> list[dict[str, Any]]:
+def _load_symbols(mapper: SignalMapper, *, demo_audit=False) -> list[dict[str, Any]]:
     cfg_path = ROOT / "config" / "radar_symbols.json"
     data = json.loads(cfg_path.read_text(encoding="utf-8"))
     entries = list(data.get("symbols", []))
     raw_filter = os.getenv("RADAR_SYMBOLS", "").strip()
     if raw_filter:
         wanted = {s.strip() for s in raw_filter.split(",") if s.strip()}
-        entries = [e for e in entries if e["symbol"] in wanted]
+        entries = [e for e in entries if e["symbol"] in wanted
+                   or mapper.symbol_to_deriv(e["symbol"]) in wanted
+                   or ("VOLATILITY" in wanted and e["symbol"] in VOLATILITY)]
     result = []
     for e in entries:
         symbol = str(e["symbol"])
+        if symbol in VOLATILITY and not demo_audit:
+            continue
         if mapper.symbol_to_deriv(symbol) is None:
             logger.warning("Símbolo sin mapeo a Deriv, se omite: %s", symbol)
             continue
@@ -105,6 +112,27 @@ def _load_symbols(mapper: SignalMapper) -> list[dict[str, Any]]:
             "body_atr_threshold": float(e.get("body_atr_threshold", 0.20)),
         })
     return result
+
+
+async def _volatility_mapper(connector, mapper, entry, direction):
+    """Mínimo disponible por contrato; no cambia el multiplicador del resto."""
+    now = time.monotonic()
+    if now >= entry.get("_refresh_at", 0):
+        available = await connector.contracts_for(VOLATILITY[entry["symbol"]])
+        choices = {}
+        for item in available or []:
+            valid = [v for v in item.get("multiplier_range") or []
+                     if type(v) is int and v > 0]
+            if valid:
+                choices[item.get("contract_type")] = min(valid)
+        entry["_multipliers"] = choices
+        entry["_refresh_at"] = now + (3600 if choices else 60)
+    value = entry["_multipliers"].get("MULTUP" if direction == "BUY" else "MULTDOWN")
+    if value is None:
+        return None
+    local = copy(mapper)
+    local.multiplier = value
+    return local
 
 
 def _seconds_until_next_scan(offset_seconds: int = 5) -> float:
@@ -128,6 +156,7 @@ def _make_signal_record(
     entry = float(contract.entry_spot)
     return {
         "symbol": signal["symbol"],
+        "experiment": signal.get("experiment"),
         "deriv_symbol": deriv_symbol,
         "direction": signal["direction"],
         "probability": float(signal["probability"]),
@@ -210,9 +239,11 @@ async def scan_once(
     manual_execution_enabled: bool = False,
     confirm_ttl_seconds: int = 120,
     compatibility_audit: CompatibilityAudit | None = None,
+    direction_audit: DirectionAudit | None = None,
 ) -> dict[str, Any]:
     """Escanea los símbolos una vez (vela M1 cerrada) y devuelve un resumen."""
-    now = time.time() if now is None else float(now)
+    live = now is None
+    now = time.time() if live else float(now)
     end = int(now)
     start = ((end // 60) - int(history_bars)) * 60
     evaluated = 0
@@ -226,6 +257,10 @@ async def scan_once(
             reasons["connection_lost"] = 1
             break
         symbol = entry["symbol"]
+        volatility = symbol in VOLATILITY
+        if volatility and (compatibility_audit is None or not connector.account_id
+                           or connector.environment != "demo"):
+            continue
         deriv_symbol = mapper.symbol_to_deriv(symbol)
         if deriv_symbol is None:
             continue
@@ -257,16 +292,23 @@ async def scan_once(
                 entry["body_atr_threshold"],
                 tick=tick,
                 risk_amount=risk_amount,
-                now=now,
+                now=time.time() if live else now,
                 sl_fallback_atr=sl_fallback_atr,
             )
             last_bar_by_symbol[symbol] = last_bar
+            if direction_audit and compatibility_audit and connector.environment == "demo" and connector.account_id:
+                try:
+                    direction_audit.record(connector.account_id, symbol, candles, diagnostics,
+                                           model, sl_fallback_atr)
+                except Exception as exc:
+                    logger.warning("Medición de dirección %s: %s", symbol, type(exc).__name__)
             evaluated += 1
             prob = diagnostics.get("probability")
             if prob is not None:
                 max_prob = max(max_prob, float(prob))
             details.append({
                 "symbol": symbol,
+                "experimental": volatility or diagnostics.get("risk_dist_atr") == 0,
                 "deriv_symbol": deriv_symbol,
                 "probability": prob,
                 "reason": diagnostics.get("reason") or "",
@@ -301,7 +343,15 @@ async def scan_once(
             if compatibility_audit is not None:
                 # Observación independiente del cooldown y del límite de posiciones.
                 # Esta rama nunca alcanza execute() ni crea señales confirmables.
-                contract = mapper.map_signal(signal)
+                observation_mapper = mapper
+                if volatility:
+                    observation_mapper = await _volatility_mapper(connector, mapper, entry, signal["direction"])
+                    if observation_mapper is None:
+                        reasons["no_multiplier"] = reasons.get("no_multiplier", 0) + 1
+                        details[-1]["reason"] = "no_multiplier"
+                        logger.warning("%s: sin multiplicador verificable; se omite la propuesta", symbol)
+                        continue
+                contract = observation_mapper.map_signal(signal, observation=True)
                 if contract is None:
                     reasons["mapper_rejected"] = reasons.get("mapper_rejected", 0) + 1
                     continue
@@ -317,6 +367,11 @@ async def scan_once(
                             signal, contract, deriv_symbol, status="safe_mode",
                             detail=f"Observación sin órdenes: {outcome}",
                         ))
+                continue
+
+            if signal.get("experiment") or (execute_enabled and signal["confidence"] not in ("MEDIUM", "HIGH")):
+                reasons["observation_only"] = reasons.get("observation_only", 0) + 1
+                details[-1]["reason"] = "observation_only"
                 continue
 
             if now - last_signal_by_symbol.get(symbol, 0.0) < cooldown_seconds:
@@ -515,7 +570,9 @@ async def main() -> None:
         )
         mapper.min_probability = model.threshold
 
-    symbols = _load_symbols(mapper)
+    demo_audit = bool(compatibility_audit and token and environment == "demo")
+    symbols = _load_symbols(mapper, demo_audit=demo_audit)
+    direction_audit = DirectionAudit(compatibility_audit.path) if demo_audit else None
     if not symbols:
         logger.critical("No hay símbolos configurados para el radar")
         raise SystemExit(1)
@@ -723,6 +780,7 @@ async def main() -> None:
                     manual_execution_enabled=manual_execution_enabled,
                     confirm_ttl_seconds=confirm_ttl_seconds,
                     compatibility_audit=compatibility_audit,
+                    direction_audit=direction_audit,
                 )
                 state.record_scan(
                     result=result,

@@ -83,7 +83,8 @@ class PushDevices:
                 if ttl <= 0:
                     continue
                 try:
-                    accepted = send(token, key, rowid, symbol, signal["direction"], ttl)
+                    title = f"Experimental · {symbol}" if signal.get("experiment") else symbol
+                    accepted = send(token, key, rowid, title, signal["direction"], ttl)
                 except Exception as exc:
                     LOG.warning("Avisador: fallo de envío FCM (%s)", type(exc).__name__)
                     continue

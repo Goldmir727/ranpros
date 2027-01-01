@@ -1,9 +1,22 @@
 {
-  "description": "Simbolos activos del radar y umbral de cuerpo por vela (de config/settings.yaml de Windows)",
+  "description": "Boom/Crash originales. Volatility: solo medición experimental en Options demo; umbral de cuerpo provisional.",
   "symbols": [
     {"symbol": "Boom 500 Index", "body_atr_threshold": 0.20},
     {"symbol": "Boom 1000 Index", "body_atr_threshold": 0.30},
     {"symbol": "Crash 500 Index", "body_atr_threshold": 0.20},
-    {"symbol": "Crash 1000 Index", "body_atr_threshold": 0.20}
+    {"symbol": "Crash 1000 Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 10 Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 25 Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 50 Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 75 Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 100 Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 10 (1s) Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 15 (1s) Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 25 (1s) Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 30 (1s) Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 50 (1s) Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 75 (1s) Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 90 (1s) Index", "body_atr_threshold": 0.20},
+    {"symbol": "Volatility 100 (1s) Index", "body_atr_threshold": 0.20}
   ]
 }

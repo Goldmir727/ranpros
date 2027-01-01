@@ -12,9 +12,16 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Optional
 
+# Volatility: universo experimental. Solo se cotizan multiplicadores en medición.
+VOLATILITY = {
+    **{f"Volatility {n} Index": f"R_{n}" for n in (10, 25, 50, 75, 100)},
+    **{f"Volatility {n} (1s) Index": f"1HZ{n}V" for n in (10, 15, 25, 30, 50, 75, 90, 100)},
+}
+
 # Mapeo de símbolos MT5 -> identificadores de Deriv (synthetic indices)
 # Nota (API Options v1, 2026): Boom/Crash 300 pasaron a llamarse BOOM300N / CRASH300N
 SYMBOL_MAP_DERIV: dict[str, str] = {
+    **VOLATILITY,
     "Boom 500 Index": "BOOM500",
     "Boom 1000 Index": "BOOM1000",
     "Crash 500 Index": "CRASH500",
@@ -22,10 +29,6 @@ SYMBOL_MAP_DERIV: dict[str, str] = {
     "Boom 300 Index": "BOOM300N",
     "Crash 300 Index": "CRASH300N",
 }
-
-# En la API v1 los índices Boom/Crash solo ofrecen ACCU, MULTUP y MULTDOWN.
-# Los binarios CALL/PUT solo existen en índices de volatilidad (R_*, 1HZ*).
-MULTIPLIER_ONLY_PREFIXES = ("BOOM", "CRASH")
 
 # Multiplicador por defecto para contratos MULTUP/MULTDOWN (rango 100-400)
 DEFAULT_MULTIPLIER = 100
@@ -140,7 +143,7 @@ class SignalMapper:
             amount = risk_amount
         return round(max(self.min_amount, min(self.max_amount, amount)), 2)
 
-    def map_signal(self, signal: dict[str, Any]) -> Optional[DerivContract]:
+    def map_signal(self, signal: dict[str, Any], *, observation=False) -> Optional[DerivContract]:
         """Traduce una señal del modelo a un DerivContract.
 
         Devuelve None si la señal no cumple las reglas de seguridad
@@ -154,7 +157,7 @@ class SignalMapper:
         # 2. Símbolo conocido
         symbol_mt5 = signal.get("symbol", "")
         symbol_deriv = self.symbol_to_deriv(symbol_mt5)
-        if symbol_deriv is None:
+        if symbol_deriv is None or (symbol_mt5 in VOLATILITY and not observation):
             return None
 
         # 3. Dirección válida
@@ -182,13 +185,8 @@ class SignalMapper:
                 return None
             long_side = False
 
-        # Producto según el símbolo:
-        # - Boom/Crash: solo MULTUP (alcista) / MULTDOWN (bajista), sin duración.
-        # - Índices de volatilidad: CALL / PUT binario con duración.
-        if symbol_deriv.startswith(MULTIPLIER_ONLY_PREFIXES):
-            contract_type = "multup" if long_side else "multdown"
-        else:
-            contract_type = "call" if long_side else "put"
+        # CALL/PUT no reproducen los límites monetarios SL/TP del estudio.
+        contract_type = "multup" if long_side else "multdown"
 
         # 5. Duración
         horizon = int(signal.get("horizon", self.default_duration_minutes))

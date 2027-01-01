@@ -11,6 +11,7 @@ import time
 from typing import Any
 
 from modules.canonical_features import build_latest_features
+from modules.deriv_signal_mapper import VOLATILITY
 
 
 def _confidence(prob: float) -> str:
@@ -116,6 +117,7 @@ def evaluate_symbol(
     diagnostics["direction"] = direction
     diagnostics["body_atr_ratio"] = float(latest["body_atr_ratio"])
     diagnostics["atr"] = float(latest["atr"])
+    diagnostics["risk_dist_atr"] = float(latest["risk_dist_atr"])
 
     # La vela debe ser reciente (recien cerrada), igual que en Windows.
     if now - (bar_time + 60.0) > max_bar_age_seconds:
@@ -170,7 +172,11 @@ def evaluate_symbol(
         diagnostics["reason"] = "invalid_geometry"
         return diagnostics
 
+    # El entrenamiento de v1 exigió mecha positiva. El piso no cambia esa condición.
+    experiment = ("volatility" if symbol_mt5 in VOLATILITY else
+                  "zero_wick" if raw_risk_dist <= 0 else None)
     signal = {
+        "experiment": experiment,
         "created_at": now,
         "symbol": symbol_mt5,
         "direction": direction,

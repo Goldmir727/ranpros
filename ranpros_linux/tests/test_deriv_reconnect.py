@@ -89,6 +89,7 @@ class ReconnectTests(unittest.IsolatedAsyncioTestCase):
             "EXECUTE_ENABLED": "true", "DASHBOARD_MANUAL_EXECUTION": "true",
             "DASHBOARD_ENABLED": "false", "RECONNECT_SECONDS": "2",
         }, clear=True), patch.object(run_deriv_radar, "CompatibilityAudit"), \
+             patch.object(run_deriv_radar, "DirectionAudit"), \
              patch.object(run_deriv_radar, "DerivConnector", return_value=connector), \
              patch.object(connector, "connect_account", side_effect=connect) as auth, \
              patch.object(connector, "balance", return_value=10000), \

@@ -239,6 +239,9 @@
     const title = el("div");
     title.append(el("small", "", fmtDateTime(r.time)), el("strong", "", r.symbol),
       el("b", "", `${r.direction} · ${r.contract} ×${r.multiplier}`));
+    const caution = r.experiment === "volatility" ? "Experimental · modelo sin validar en Volatility"
+      : r.experiment === "zero_wick" ? "Experimental · sin mecha de riesgo" : "";
+    if (caution) title.append(el("small", "av-caution", caution));
     const check = el("div", r.outcome === "compatible" ? "av-good" : "av-caution", labels[r.outcome]);
     check.append(el("small", "", `Mín. ${r.currency} · SL ${r.sl_min ?? "—"} · TP ${r.tp_min ?? "—"}`));
     const prices = el("div", "", `Referencia ${r.reference}`);
@@ -251,7 +254,7 @@
     button.onclick = () => {
       edited = r;
       $("av-title").textContent = `${r.symbol} · ${r.direction}`;
-      $("av-info").textContent = `${fmtDateTime(r.time)} · ${labels[r.outcome]}`;
+      $("av-info").textContent = [fmtDateTime(r.time), labels[r.outcome], caution].filter(Boolean).join(" · ");
       $("av-error").textContent = "";
       $("av-choice").value = r.decision || "";
       $("av-entry").value = r.entry ?? "";
@@ -537,7 +540,7 @@
       tdDir.appendChild(directionTag(sig));
       tr.appendChild(tdDir);
 
-      const tdProb = el("td", "mono", fmtProb(sig.probability));
+      const tdProb = el("td", "mono", sig.experiment ? `Experimental · ${fmtNumber(sig.probability, 3)}` : fmtProb(sig.probability));
       tr.appendChild(tdProb);
 
       const tdContract = el("td", "cell-muted");
@@ -582,7 +585,8 @@
       const prob = row.probability === null || row.probability === undefined
         ? "—"
         : fmtProb(row.probability);
-      head.appendChild(el("span", "symbol-row-meta", `${row.direction || "—"} · ${prob}`));
+      const score = row.experimental ? `Experimental · ${row.probability == null ? "—" : fmtNumber(row.probability, 3)}` : prob;
+      head.appendChild(el("span", "symbol-row-meta", `${row.direction || "—"} · ${score}`));
       wrap.appendChild(head);
 
       const bar = document.createElement("progress");

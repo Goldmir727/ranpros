@@ -12,6 +12,8 @@ const teal = Color(0xff47d7c6),
 const views = {
   'all': 'Señales',
   'compatible': 'Compatibles',
+  'volatility': 'Volatility',
+  'boom_crash': 'Boom y Crash',
   'open': 'Sin cerrar',
   'journal': 'Diario',
 };
@@ -562,6 +564,13 @@ class SignalCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 8,
           children: [
+            if (r['experiment'] != null)
+              Text(
+                r['experiment'] == 'volatility'
+                    ? 'Experimental · modelo sin validar en Volatility'
+                    : 'Experimental · sin mecha de riesgo',
+                style: const TextStyle(color: amber),
+              ),
             Text(
               outcomes[status] ?? 'Sin verificar',
               style: TextStyle(

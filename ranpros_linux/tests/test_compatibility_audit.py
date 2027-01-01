@@ -2,6 +2,7 @@
 import sys
 import http.client
 import json
+import os
 import time
 import tempfile
 import unittest
@@ -18,7 +19,8 @@ from modules.radar_state import RadarState
 from modules.web_dashboard import DashboardServer
 from modules.deriv_executor import DerivExecutor
 from modules.deriv_signal_mapper import SignalMapper
-from scripts.run_deriv_radar import scan_once
+from scripts.run_deriv_radar import scan_once, _load_symbols, _volatility_mapper
+from modules.direction_audit import DirectionAudit, direction_report, first_touch
 
 
 def signal():
@@ -203,3 +205,84 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["reasons"], {"compatible": 1})
         self.assertEqual(compatibility_report(self.path)[0]["verified"], 1)
         self.executor.execute.assert_not_awaited()
+
+    async def test_volatility_only_demo_audit_and_multiplier_per_side(self):
+        with patch.dict(os.environ, {"RADAR_SYMBOLS": "VOLATILITY"}):
+            self.assertFalse(_load_symbols(self.mapper))
+            self.assertEqual(len(_load_symbols(self.mapper, demo_audit=True)), 13)
+        with patch.dict(os.environ, {"RADAR_SYMBOLS": "R_50,1HZ15V"}):
+            symbols = _load_symbols(self.mapper, demo_audit=True)
+        self.assertEqual([s["symbol"] for s in symbols],
+                         ["Volatility 50 Index", "Volatility 15 (1s) Index"])
+        self.connector.contracts_for = AsyncMock(return_value=[
+            {"contract_type": "MULTUP", "multiplier_range": [200, 80]},
+            {"contract_type": "MULTDOWN", "multiplier_range": [40, 100]}])
+        self.sig.update(symbol=symbols[0]["symbol"], experiment="volatility")
+        self.assertIsNone(self.mapper.map_signal(self.sig))
+        self.connector.get_candles = AsyncMock(return_value=[])
+        self.connector.get_tick = AsyncMock(return_value={"quote": 3000})
+        with patch("scripts.run_deriv_radar.candles_from_deriv", return_value=[{"time": 120}]), \
+             patch("scripts.run_deriv_radar.evaluate_symbol", return_value={
+                 "signal": self.sig, "probability": .6}):
+            for env, audit in [("real", self.audit), ("demo", None), ("demo", self.audit)]:
+                self.connector.environment = env
+                await scan_once(self.connector, self.executor, self.mapper, None, symbols[:1],
+                    execute_enabled=True, manual_execution_enabled=True, risk_amount=50,
+                    history_bars=700, cooldown_seconds=300, max_open_contracts=1,
+                    last_bar_by_symbol={}, last_signal_by_symbol={}, now=180,
+                    compatibility_audit=audit)
+        self.connector.get_candles.assert_awaited_once()
+        self.executor.execute.assert_not_awaited()
+        self.connector.proposal.assert_awaited_once()
+        proposal = self.connector.proposal.await_args.args[0]
+        self.assertEqual(proposal["contract_type"], "MULTUP")
+        self.assertEqual(proposal["multiplier"], 80)
+        self.assertIn("limit_order", proposal)
+        self.assertEqual(self.mapper.multiplier, 100)
+        sell = await _volatility_mapper(self.connector, self.mapper, symbols[0], "SELL")
+        self.assertEqual(sell.multiplier, 40)
+        self.connector.contracts_for.assert_awaited_once()
+        self.connector.contracts_for.return_value = []
+        self.assertIsNone(await _volatility_mapper(self.connector, self.mapper, symbols[1], "BUY"))
+        item = Journal(self.path).page("DOT1", "volatility")["items"][0]
+        self.assertEqual(item["experiment"], "volatility")
+        self.assertFalse(Journal(self.path).page("DOT1", "boom_crash")["items"])
+        self.assertFalse((await DerivExecutor(self.connector).execute(
+            SimpleNamespace(symbol="R_50")))["success"])
+
+    async def test_zero_wick_and_low_cannot_reach_automatic_execution(self):
+        self.connector.get_candles = AsyncMock(return_value=[])
+        self.connector.get_tick = AsyncMock(return_value={"quote": 3000})
+        for changes in (dict(experiment="zero_wick"), dict(confidence="LOW")):
+            with patch("scripts.run_deriv_radar.candles_from_deriv", return_value=[{"time": 120}]), \
+                 patch("scripts.run_deriv_radar.evaluate_symbol", return_value={
+                     "signal": dict(self.sig, **changes), "probability": .6}):
+                result = await scan_once(self.connector, self.executor, self.mapper, None,
+                    [{"symbol": self.sig["symbol"], "body_atr_threshold": .2}],
+                    execute_enabled=True, risk_amount=50, history_bars=700,
+                    cooldown_seconds=300, max_open_contracts=10,
+                    last_bar_by_symbol={}, last_signal_by_symbol={}, now=180)
+                self.assertEqual(result["reasons"], {"observation_only": 1})
+        self.executor.execute.assert_not_awaited()
+        self.executor.validate_server_limits.assert_not_awaited()
+
+    def test_paired_audit_waits_for_full_future_and_keeps_rejected_candidates(self):
+        trial = DirectionAudit(self.path)
+        model = SimpleNamespace(artifact_sha256="abc", rr=1.5, horizon_bars=2)
+        d = dict(reason="below_threshold", signal=None, probability=.2,
+                 risk_dist_atr=0, atr=2, direction="BUY")
+        candles = [dict(time=60, open=100, high=105, low=90)]
+        trial.record("DOT1", "Crash 500 Index", candles, d, model, .5)
+        candles.append(dict(time=120, open=100, high=100.5, low=98))
+        trial.record("DOT1", "Crash 500 Index", candles, {}, model, .5)
+        self.assertEqual(direction_report(self.path, 0)[0]["BUY"], {"pending": 1})
+        candles.append(dict(time=180, open=100, high=105, low=90))
+        DirectionAudit(self.path).record("DOT1", "Crash 500 Index", candles, {}, model, .5)
+        report = direction_report(self.path, 0)[0]
+        self.assertFalse(report["selected"])
+        self.assertEqual(report["BUY"], {"sl": 1})
+        self.assertEqual(report["SELL"], {"tp": 1})
+        self.assertFalse(compatibility_report(self.path))
+        self.assertEqual(first_touch(candles, 1, 1, 1.5), "ambiguous")
+        self.assertEqual(first_touch([dict(open=100, high=100, low=100),
+                                      dict(open=103, high=104, low=90)], 1, 1, 1.5), "tp")
