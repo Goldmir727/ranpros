@@ -116,6 +116,13 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(request(phone, query="?symbol=Crash+500+Index")[1]["items"][0]["symbol"],
                          "Crash 500 Index")
         self.assertEqual(request(web, query="?symbol=unknown")[0], 400)
+        self.assertEqual(request(None, query="?view=paths")[0], 401)
+        self.assertEqual(request(web, query="?view=paths")[0], 503)
+        forecast = Mock()
+        forecast.page.return_value = {"items": [], "next": None}
+        server.path_audit = forecast
+        self.assertEqual(request(web, query="?view=paths&symbol=Crash+500+Index")[0], 200)
+        forecast.page.assert_called_once_with("DOT1", None, symbol="Crash 500 Index")
         push_route = "/api/avisador/push"
         registration = dict(installation="a"*32, enabled=True, confidence_only=False, token="a"*80)
         self.assertEqual(request(None, registration, route=push_route)[0], 401)

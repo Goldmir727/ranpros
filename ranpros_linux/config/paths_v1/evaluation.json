@@ -1,0 +1,4381 @@
+{
+  "sha256": "31be261e37fdeb7dcb8e0e7156e92260d35cd3ed32f65c6997cc6a5c8f231133",
+  "spec": {
+    "features": [
+      "body_atr_ratio",
+      "body_ratio",
+      "range_atr_ratio",
+      "remaining_room_atr",
+      "upper_shadow_atr",
+      "lower_shadow_atr",
+      "close_position",
+      "risk_dist_atr",
+      "atr_m1",
+      "atr_m5",
+      "atr_m5_to_m1",
+      "trend_strength",
+      "trend_aligned",
+      "hour",
+      "dow",
+      "pre_avg_body_atr",
+      "pre_avg_range_atr",
+      "pre_green_pct",
+      "pre_consec_green",
+      "pre_close_slope",
+      "bars_since_spike",
+      "body_atr_sq",
+      "risk_to_body_atr",
+      "log_atr_m1",
+      "range_atr_sq",
+      "trend_strength_sq",
+      "trend_aligned_times_strength",
+      "hour_sin",
+      "hour_cos",
+      "dow_weekend_flag"
+    ],
+    "delay": 1,
+    "targets": [
+      [
+        5,
+        1.5
+      ],
+      [
+        30,
+        3.0
+      ]
+    ],
+    "floor": 0.5,
+    "jump": 0.1,
+    "heads": [
+      "buy_5",
+      "buy_30",
+      "sell_5",
+      "sell_30"
+    ],
+    "spike_minutes": [
+      1,
+      5
+    ]
+  },
+  "purge_minutes": 31,
+  "numpy": "2.4.4",
+  "symbols": {
+    "CRASH500": {
+      "dates_utc": [
+        "2026-10-21",
+        "2026-11-04",
+        "2026-11-11",
+        "2026-11-18"
+      ],
+      "train": {
+        "m1": 20153,
+        "samples": 19609,
+        "input_sha": "d4369282cf0a58eff3004cb16e197a720e6f178f9129ef77c70005c4fdc3f73e",
+        "ambiguous": [
+          699,
+          569,
+          708,
+          638
+        ],
+        "ticks": 53788,
+        "tick_sha": "147ba55b8f66a262706f2e12fd2d796675087bc7953a12479e23161a4779b6ef",
+        "spike_samples": 728
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10049,
+          "input_sha": "edd225cae7fae768e6a542a0cb580dba57558c1acf7b7b1840ec39df6a84a5e7",
+          "ambiguous": [
+            361,
+            304,
+            373,
+            328
+          ],
+          "ticks": 26894,
+          "tick_sha": "b40e3e8311ca5380f33f380ba9dd9dc5cafbc5e8448f5a6147147837544eaa78",
+          "spike_samples": 392
+        },
+        "path": {
+          "buy_5": {
+            "n": 10049,
+            "events": 8298,
+            "observed": 0.8257538063488904,
+            "base": 0.81982763016982,
+            "predicted": 0.8235318768583239,
+            "brier": 0.14050732090126153,
+            "brier_base": 0.14391957721331494,
+            "threshold": 0.5,
+            "flagged": 10049,
+            "true_positive": 8298,
+            "precision": 0.8257538063488904,
+            "recall": 1.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.13991405867117718,
+              "brier_base": 0.14352660317785218
+            }
+          },
+          "buy_30": {
+            "n": 10049,
+            "events": 7280,
+            "observed": 0.7244501940491591,
+            "base": 0.7215054311795605,
+            "predicted": 0.7262356911337914,
+            "brier": 0.19338097024559364,
+            "brier_base": 0.19963078201965298,
+            "threshold": 0.5,
+            "flagged": 9977,
+            "true_positive": 7260,
+            "precision": 0.7276736493936052,
+            "recall": 0.9972527472527473,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.20322136563658885,
+              "brier_base": 0.20583401187392952
+            }
+          },
+          "sell_5": {
+            "n": 10049,
+            "events": 946,
+            "observed": 0.0941387202706737,
+            "base": 0.09510938854607578,
+            "predicted": 0.09291164738883008,
+            "brier": 0.08397532610088425,
+            "brier_base": 0.08527756381337442,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.08835905075573158,
+              "brier_base": 0.08962104185009083
+            }
+          },
+          "sell_30": {
+            "n": 10049,
+            "events": 874,
+            "observed": 0.08697382824161608,
+            "base": 0.08689887296649498,
+            "predicted": 0.08519988753401374,
+            "brier": 0.07840813518946783,
+            "brier_base": 0.0794093870609072,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.1008522877523602,
+              "brier_base": 0.10126987876328399
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 9977,
+            "short": 72,
+            "uncertain": 0,
+            "long_hits": 7260,
+            "short_hits": 36
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        },
+        "spike": {
+          "1": {
+            "n": 392,
+            "events": 40,
+            "observed": 0.10204081632653061,
+            "base": 0.10164835164835165,
+            "predicted": 0.10662323346615887,
+            "brier": 0.09156371636827997,
+            "brier_base": 0.09162864215846948,
+            "threshold": 0.1270124798013763,
+            "flagged": 40,
+            "true_positive": 4,
+            "precision": 0.1,
+            "recall": 0.1,
+            "non_overlapping": {
+              "n": 392,
+              "brier": 0.09156371636827997,
+              "brier_base": 0.09162864215846948
+            }
+          },
+          "5": {
+            "n": 392,
+            "events": 174,
+            "observed": 0.44387755102040816,
+            "base": 0.41483516483516486,
+            "predicted": 0.43748059517515164,
+            "brier": 0.2481529496955626,
+            "brier_base": 0.24769373091586588,
+            "threshold": 0.5319174169858273,
+            "flagged": 40,
+            "true_positive": 13,
+            "precision": 0.325,
+            "recall": 0.07471264367816093,
+            "non_overlapping": {
+              "n": 84,
+              "brier": 0.2479359093457512,
+              "brier_base": 0.2491421124662883
+            }
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10079,
+          "samples": 9777,
+          "input_sha": "7b12edff1a6e4777d91d22b6e870994781bb1a53107c321f673929a44be1982b",
+          "ambiguous": [
+            321,
+            300,
+            350,
+            319
+          ],
+          "ticks": 26894,
+          "tick_sha": "e038e044a32a5a2755ca923278cf2a775f7ad2002fed3901e4610ae949652a9b",
+          "spike_samples": 392
+        },
+        "path": {
+          "buy_5": {
+            "n": 9777,
+            "events": 8028,
+            "observed": 0.8211107701749003,
+            "base": 0.81982763016982,
+            "predicted": 0.8196044566118278,
+            "brier": 0.14267181325879624,
+            "brier_base": 0.146889519725955,
+            "threshold": 0.5,
+            "flagged": 9777,
+            "true_positive": 8028,
+            "precision": 0.8211107701749003,
+            "recall": 1.0,
+            "non_overlapping": {
+              "n": 1957,
+              "brier": 0.14354122858072624,
+              "brier_base": 0.14816875743388822
+            }
+          },
+          "buy_30": {
+            "n": 9777,
+            "events": 7051,
+            "observed": 0.7211823667791756,
+            "base": 0.7215054311795605,
+            "predicted": 0.7214127084749646,
+            "brier": 0.19429380387806988,
+            "brier_base": 0.20107846499656903,
+            "threshold": 0.5,
+            "flagged": 9697,
+            "true_positive": 7014,
+            "precision": 0.7233164896359698,
+            "recall": 0.9947525173734222,
+            "non_overlapping": {
+              "n": 327,
+              "brier": 0.20196695346489357,
+              "brier_base": 0.20219836656596613
+            }
+          },
+          "sell_5": {
+            "n": 9777,
+            "events": 943,
+            "observed": 0.09645085404520815,
+            "base": 0.09510938854607578,
+            "predicted": 0.09501335895693007,
+            "brier": 0.08597993741473488,
+            "brier_base": 0.08714988632884346,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 1957,
+              "brier": 0.09184552037088624,
+              "brier_base": 0.09263077638612624
+            }
+          },
+          "sell_30": {
+            "n": 9777,
+            "events": 859,
+            "observed": 0.08785926153216733,
+            "base": 0.08689887296649498,
+            "predicted": 0.08672304362792299,
+            "brier": 0.07929275514909244,
+            "brier_base": 0.08014093404138661,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 327,
+              "brier": 0.09407639208400088,
+              "brier_base": 0.093456235646634
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 9697,
+            "short": 80,
+            "uncertain": 0,
+            "long_hits": 7014,
+            "short_hits": 37
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 9777,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        },
+        "spike": {
+          "1": {
+            "n": 392,
+            "events": 44,
+            "observed": 0.11224489795918367,
+            "base": 0.10164835164835165,
+            "predicted": 0.10598094668430946,
+            "brier": 0.09914387428186307,
+            "brier_base": 0.09975826763503375,
+            "threshold": 0.1270124798013763,
+            "flagged": 64,
+            "true_positive": 11,
+            "precision": 0.171875,
+            "recall": 0.25,
+            "non_overlapping": {
+              "n": 392,
+              "brier": 0.09914387428186307,
+              "brier_base": 0.09975826763503375
+            }
+          },
+          "5": {
+            "n": 392,
+            "events": 193,
+            "observed": 0.4923469387755102,
+            "base": 0.41483516483516486,
+            "predicted": 0.419048296093942,
+            "brier": 0.2530051897646404,
+            "brier_base": 0.25594950575327335,
+            "threshold": 0.5319174169858273,
+            "flagged": 55,
+            "true_positive": 37,
+            "precision": 0.6727272727272727,
+            "recall": 0.19170984455958548,
+            "non_overlapping": {
+              "n": 84,
+              "brier": 0.2551283131673685,
+              "brier_base": 0.2592807833192448
+            }
+          }
+        }
+      }
+    },
+    "CRASH1000": {
+      "dates_utc": [
+        "2026-10-21",
+        "2026-11-04",
+        "2026-11-11",
+        "2026-11-18"
+      ],
+      "train": {
+        "m1": 20153,
+        "samples": 19611,
+        "input_sha": "5e7d455d8aa29f0677a2662dd8681701c5516a8d21172e85d933b86aaef5a01a",
+        "ambiguous": [
+          351,
+          412,
+          456,
+          431
+        ],
+        "ticks": 53788,
+        "tick_sha": "c1a18a94f2bc68bdbea0d70b4ce20d299b1e6453b7c75e3cbce9734dae12c6af",
+        "spike_samples": 728
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10049,
+          "input_sha": "b00448a3cb00094fda2d3654b19300d8ccc91606eef8783fc3f9ce7e6a8c0e6d",
+          "ambiguous": [
+            191,
+            209,
+            247,
+            233
+          ],
+          "ticks": 26894,
+          "tick_sha": "993cefca31542914a3bedf0cfd6e68333343e7feaaf8d8640647a54356711c2d",
+          "spike_samples": 392
+        },
+        "path": {
+          "buy_5": {
+            "n": 10049,
+            "events": 8969,
+            "observed": 0.8925266195641357,
+            "base": 0.9003110499209628,
+            "predicted": 0.8979304605383256,
+            "brier": 0.08941646770876815,
+            "brier_base": 0.09598345028953255,
+            "threshold": 0.5,
+            "flagged": 10005,
+            "true_positive": 8965,
+            "precision": 0.8960519740129935,
+            "recall": 0.9995540194001561,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.08943690336509345,
+              "brier_base": 0.09677152744723382
+            }
+          },
+          "buy_30": {
+            "n": 10049,
+            "events": 8289,
+            "observed": 0.8248581948452582,
+            "base": 0.8396818112283922,
+            "predicted": 0.8368745897536816,
+            "brier": 0.1391182730053648,
+            "brier_base": 0.14468689284455455,
+            "threshold": 0.5,
+            "flagged": 10049,
+            "true_positive": 8289,
+            "precision": 0.8248581948452582,
+            "recall": 1.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.13580956570046634,
+              "brier_base": 0.14129513502425278
+            }
+          },
+          "sell_5": {
+            "n": 10049,
+            "events": 546,
+            "observed": 0.054333764553686936,
+            "base": 0.05068583957982765,
+            "predicted": 0.051740178461220206,
+            "brier": 0.050729225218618425,
+            "brier_base": 0.051394913939726346,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.057194447496448746,
+              "brier_base": 0.058006821390729296
+            }
+          },
+          "sell_30": {
+            "n": 10049,
+            "events": 523,
+            "observed": 0.0520449795999602,
+            "base": 0.048391209015348526,
+            "predicted": 0.049354156718763045,
+            "brier": 0.04879644963737786,
+            "brier_base": 0.04934964973788489,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.045251209709338665,
+              "brier_base": 0.045480459293575644
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 10049,
+            "short": 0,
+            "uncertain": 0,
+            "long_hits": 8289,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        },
+        "spike": {
+          "1": {
+            "n": 392,
+            "events": 19,
+            "observed": 0.04846938775510204,
+            "base": 0.054945054945054944,
+            "predicted": 0.05652713835985244,
+            "brier": 0.046304212667935614,
+            "brier_base": 0.04616204047130265,
+            "threshold": 0.07439716050290011,
+            "flagged": 40,
+            "true_positive": 3,
+            "precision": 0.075,
+            "recall": 0.15789473684210525,
+            "non_overlapping": {
+              "n": 392,
+              "brier": 0.046304212667935614,
+              "brier_base": 0.04616204047130265
+            }
+          },
+          "5": {
+            "n": 392,
+            "events": 86,
+            "observed": 0.2193877551020408,
+            "base": 0.25686813186813184,
+            "predicted": 0.270358421467793,
+            "brier": 0.1755968133028183,
+            "brier_base": 0.17266154665585587,
+            "threshold": 0.37550203674837573,
+            "flagged": 40,
+            "true_positive": 15,
+            "precision": 0.375,
+            "recall": 0.1744186046511628,
+            "non_overlapping": {
+              "n": 84,
+              "brier": 0.17872652292740504,
+              "brier_base": 0.1759694632290786
+            }
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10079,
+          "samples": 9777,
+          "input_sha": "277b004818948f1fbe87a8cd0fe832f773bebf5cf51bdb83fb5a694923d96ecc",
+          "ambiguous": [
+            159,
+            184,
+            201,
+            188
+          ],
+          "ticks": 26894,
+          "tick_sha": "90355306bb5e8959bfcc086c1a02b9e3ec9a5834d4903735367d216e0d97001e",
+          "spike_samples": 392
+        },
+        "path": {
+          "buy_5": {
+            "n": 9777,
+            "events": 8795,
+            "observed": 0.8995601922880229,
+            "base": 0.9003110499209628,
+            "predicted": 0.9051792608970853,
+            "brier": 0.08692318347571446,
+            "brier_base": 0.09035221652594311,
+            "threshold": 0.5,
+            "flagged": 9749,
+            "true_positive": 8794,
+            "precision": 0.9020412349984613,
+            "recall": 0.9998862990335418,
+            "non_overlapping": {
+              "n": 1957,
+              "brier": 0.08679967159776995,
+              "brier_base": 0.08930461511192496
+            }
+          },
+          "buy_30": {
+            "n": 9777,
+            "events": 8196,
+            "observed": 0.8382939552009819,
+            "base": 0.8396818112283922,
+            "predicted": 0.8439681744686465,
+            "brier": 0.13339340142111106,
+            "brier_base": 0.13555912601882888,
+            "threshold": 0.5,
+            "flagged": 9777,
+            "true_positive": 8196,
+            "precision": 0.8382939552009819,
+            "recall": 1.0,
+            "non_overlapping": {
+              "n": 327,
+              "brier": 0.12083947267937302,
+              "brier_base": 0.125425022195124
+            }
+          },
+          "sell_5": {
+            "n": 9777,
+            "events": 522,
+            "observed": 0.053390610616753605,
+            "base": 0.05068583957982765,
+            "predicted": 0.048578279459757685,
+            "brier": 0.05023139864817168,
+            "brier_base": 0.05054736910108599,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 1957,
+              "brier": 0.05082975723774562,
+              "brier_base": 0.05124284176828939
+            }
+          },
+          "sell_30": {
+            "n": 9777,
+            "events": 495,
+            "observed": 0.050629027308990486,
+            "base": 0.048391209015348526,
+            "predicted": 0.04651422692414943,
+            "brier": 0.04785206639903564,
+            "brier_base": 0.04807073673345133,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 327,
+              "brier": 0.04144507540704677,
+              "brier_base": 0.04101157500467736
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 9777,
+            "short": 0,
+            "uncertain": 0,
+            "long_hits": 8196,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 9777,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        },
+        "spike": {
+          "1": {
+            "n": 392,
+            "events": 29,
+            "observed": 0.07397959183673469,
+            "base": 0.054945054945054944,
+            "predicted": 0.050546360418097395,
+            "brier": 0.06924748616895358,
+            "brier_base": 0.06886892542308556,
+            "threshold": 0.07439716050290011,
+            "flagged": 24,
+            "true_positive": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 392,
+              "brier": 0.06924748616895358,
+              "brier_base": 0.06886892542308556
+            }
+          },
+          "5": {
+            "n": 392,
+            "events": 127,
+            "observed": 0.3239795918367347,
+            "base": 0.25686813186813184,
+            "predicted": 0.2330519508838124,
+            "brier": 0.236307408021179,
+            "brier_base": 0.22352076396915485,
+            "threshold": 0.37550203674837573,
+            "flagged": 38,
+            "true_positive": 6,
+            "precision": 0.15789473684210525,
+            "recall": 0.047244094488188976,
+            "non_overlapping": {
+              "n": 84,
+              "brier": 0.2482535743357642,
+              "brier_base": 0.23385800326047584
+            }
+          }
+        }
+      }
+    },
+    "BOOM500": {
+      "dates_utc": [
+        "2026-10-21",
+        "2026-11-04",
+        "2026-11-11",
+        "2026-11-18"
+      ],
+      "train": {
+        "m1": 20153,
+        "samples": 19611,
+        "input_sha": "1cdb2f1a5b165ce24487bcdd03eb48f7785fdc6153d8e57d9b362ba0cd99e533",
+        "ambiguous": [
+          716,
+          640,
+          669,
+          569
+        ],
+        "ticks": 53788,
+        "tick_sha": "b85e3a0eda5bdcbf7bf086846192aa4c5fbb0ce3326b0bada326fe8894972fe2",
+        "spike_samples": 728
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10049,
+          "input_sha": "2d9bb2f0e038e6e0b231843979585858e02792e5d59af2705a42216b357e59e5",
+          "ambiguous": [
+            379,
+            349,
+            364,
+            297
+          ],
+          "ticks": 26894,
+          "tick_sha": "9bf6f963bd93280312514573a8cd6721ee8583e424d82d40e3e217d5f62eadc9",
+          "spike_samples": 392
+        },
+        "path": {
+          "buy_5": {
+            "n": 10049,
+            "events": 959,
+            "observed": 0.09543238133147577,
+            "base": 0.0951506807404008,
+            "predicted": 0.09493872799975847,
+            "brier": 0.08508367774441898,
+            "brier_base": 0.08632512128010258,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.07765389442088476,
+              "brier_base": 0.07793846159102484
+            }
+          },
+          "buy_30": {
+            "n": 10049,
+            "events": 865,
+            "observed": 0.08607821673798388,
+            "base": 0.08627810922441487,
+            "predicted": 0.08604564076491551,
+            "brier": 0.0778392922891175,
+            "brier_base": 0.07866879729819869,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.06379264040656302,
+              "brier_base": 0.06425348519306219
+            }
+          },
+          "sell_5": {
+            "n": 10049,
+            "events": 8269,
+            "observed": 0.8228679470594089,
+            "base": 0.8229055122125338,
+            "predicted": 0.8226555882210909,
+            "brier": 0.14241106548385468,
+            "brier_base": 0.1457562901727835,
+            "threshold": 0.5,
+            "flagged": 10049,
+            "true_positive": 8269,
+            "precision": 0.8228679470594089,
+            "recall": 1.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.13336858573707797,
+              "brier_base": 0.13514204013669348
+            }
+          },
+          "sell_30": {
+            "n": 10049,
+            "events": 7264,
+            "observed": 0.7228579958204796,
+            "base": 0.7232675539238183,
+            "predicted": 0.723377173148316,
+            "brier": 0.1943480764418847,
+            "brier_base": 0.20033448143671911,
+            "threshold": 0.5,
+            "flagged": 9922,
+            "true_positive": 7195,
+            "precision": 0.7251562185043338,
+            "recall": 0.9905011013215859,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.18973614972987304,
+              "brier_base": 0.19521256193052963
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 9922,
+            "short": 127,
+            "uncertain": 0,
+            "long_hits": 7195,
+            "short_hits": 89
+          }
+        },
+        "spike": {
+          "1": {
+            "n": 392,
+            "events": 42,
+            "observed": 0.10714285714285714,
+            "base": 0.11126373626373626,
+            "predicted": 0.11533047268033492,
+            "brier": 0.09813759972464801,
+            "brier_base": 0.09568024695085134,
+            "threshold": 0.15110021226131592,
+            "flagged": 40,
+            "true_positive": 2,
+            "precision": 0.05,
+            "recall": 0.047619047619047616,
+            "non_overlapping": {
+              "n": 392,
+              "brier": 0.09813759972464801,
+              "brier_base": 0.09568024695085134
+            }
+          },
+          "5": {
+            "n": 392,
+            "events": 173,
+            "observed": 0.4413265306122449,
+            "base": 0.41483516483516486,
+            "predicted": 0.4184725621575983,
+            "brier": 0.2656828418103401,
+            "brier_base": 0.24725921645073917,
+            "threshold": 0.4952682981799607,
+            "flagged": 40,
+            "true_positive": 12,
+            "precision": 0.3,
+            "recall": 0.06936416184971098,
+            "non_overlapping": {
+              "n": 84,
+              "brier": 0.2667589545002362,
+              "brier_base": 0.24711437829569696
+            }
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10079,
+          "samples": 9777,
+          "input_sha": "41232eeb1db015e97f254d05777d690f4f01f47cb3be6f8bfb52858bc7f435a4",
+          "ambiguous": [
+            327,
+            301,
+            336,
+            288
+          ],
+          "ticks": 26894,
+          "tick_sha": "cf87c99c88b89f457754a48b09429122680b502ee3b630b1d7e40d50d0e0bf99",
+          "spike_samples": 392
+        },
+        "path": {
+          "buy_5": {
+            "n": 9777,
+            "events": 862,
+            "observed": 0.08816610412191879,
+            "base": 0.0951506807404008,
+            "predicted": 0.08983683880617464,
+            "brier": 0.0794319555098327,
+            "brier_base": 0.08044162651642121,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 1957,
+              "brier": 0.07714922830050937,
+              "brier_base": 0.07856278401839456
+            }
+          },
+          "buy_30": {
+            "n": 9777,
+            "events": 792,
+            "observed": 0.08100644369438478,
+            "base": 0.08627810922441487,
+            "predicted": 0.08217609739781591,
+            "brier": 0.07382354561447528,
+            "brier_base": 0.07447219023183377,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 327,
+              "brier": 0.06117353132902668,
+              "brier_base": 0.06311291272499678
+            }
+          },
+          "sell_5": {
+            "n": 9777,
+            "events": 8196,
+            "observed": 0.8382939552009819,
+            "base": 0.8229055122125338,
+            "predicted": 0.8300637696314651,
+            "brier": 0.13288849019119187,
+            "brier_base": 0.13579400405208475,
+            "threshold": 0.5,
+            "flagged": 9777,
+            "true_positive": 8196,
+            "precision": 0.8382939552009819,
+            "recall": 1.0,
+            "non_overlapping": {
+              "n": 1957,
+              "brier": 0.1265002716852583,
+              "brier_base": 0.13069261516829486
+            }
+          },
+          "sell_30": {
+            "n": 9777,
+            "events": 7293,
+            "observed": 0.7459343356857931,
+            "base": 0.7232675539238183,
+            "predicted": 0.7334375115760268,
+            "brier": 0.18642914158360774,
+            "brier_base": 0.1900300855262326,
+            "threshold": 0.5,
+            "flagged": 9723,
+            "true_positive": 7262,
+            "precision": 0.7468888203229456,
+            "recall": 0.9957493486905251,
+            "non_overlapping": {
+              "n": 327,
+              "brier": 0.18779177520222362,
+              "brier_base": 0.19265266373592183
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 9777,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 9723,
+            "short": 54,
+            "uncertain": 0,
+            "long_hits": 7262,
+            "short_hits": 27
+          }
+        },
+        "spike": {
+          "1": {
+            "n": 392,
+            "events": 36,
+            "observed": 0.09183673469387756,
+            "base": 0.11126373626373626,
+            "predicted": 0.11614846387221486,
+            "brier": 0.08616570998242568,
+            "brier_base": 0.08378015724463919,
+            "threshold": 0.15110021226131592,
+            "flagged": 53,
+            "true_positive": 2,
+            "precision": 0.03773584905660377,
+            "recall": 0.05555555555555555,
+            "non_overlapping": {
+              "n": 392,
+              "brier": 0.08616570998242568,
+              "brier_base": 0.08378015724463919
+            }
+          },
+          "5": {
+            "n": 392,
+            "events": 154,
+            "observed": 0.39285714285714285,
+            "base": 0.41483516483516486,
+            "predicted": 0.4283229699485141,
+            "brier": 0.25294675207071227,
+            "brier_base": 0.23900344161333167,
+            "threshold": 0.4952682981799607,
+            "flagged": 77,
+            "true_positive": 27,
+            "precision": 0.35064935064935066,
+            "recall": 0.17532467532467533,
+            "non_overlapping": {
+              "n": 84,
+              "brier": 0.2501951275265347,
+              "brier_base": 0.23697570744274044
+            }
+          }
+        }
+      }
+    },
+    "BOOM1000": {
+      "dates_utc": [
+        "2026-10-21",
+        "2026-11-04",
+        "2026-11-11",
+        "2026-11-18"
+      ],
+      "train": {
+        "m1": 20153,
+        "samples": 19610,
+        "input_sha": "12557bb9fc11c01cf849e7c9c55e5d006dc28566498515c8a99658cdfe8b924b",
+        "ambiguous": [
+          473,
+          444,
+          339,
+          389
+        ],
+        "ticks": 53788,
+        "tick_sha": "a404aea2bc2ca2d58431f793a40bc95192b1e9d0c1fb2681b856b2c3f015cb88",
+        "spike_samples": 728
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10049,
+          "input_sha": "dfcd36d715ccf2ffc0a7ea56db272bf576703cce219ada3316db71bb42a00a49",
+          "ambiguous": [
+            222,
+            213,
+            160,
+            199
+          ],
+          "ticks": 26894,
+          "tick_sha": "c8898c91a9cf6e8b9d7f459501567560960e071b1211414173a35d45e1d47ff3",
+          "spike_samples": 392
+        },
+        "path": {
+          "buy_5": {
+            "n": 10049,
+            "events": 480,
+            "observed": 0.047765946860384115,
+            "base": 0.05267720550739419,
+            "predicted": 0.050211683205928635,
+            "brier": 0.044904486907031554,
+            "brier_base": 0.0455084816424129,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.039367815002645405,
+              "brier_base": 0.03971796454015408
+            }
+          },
+          "buy_30": {
+            "n": 10049,
+            "events": 463,
+            "observed": 0.04607423624241218,
+            "base": 0.050076491585925545,
+            "predicted": 0.04808958786841584,
+            "brier": 0.04343210196075351,
+            "brier_base": 0.043967419044925266,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.03799660987754578,
+              "brier_base": 0.037427091483483436
+            }
+          },
+          "sell_5": {
+            "n": 10049,
+            "events": 9117,
+            "observed": 0.9072544531794209,
+            "base": 0.8986231514533402,
+            "predicted": 0.9037875271771547,
+            "brier": 0.08101962340564235,
+            "brier_base": 0.08421830973501755,
+            "threshold": 0.5,
+            "flagged": 10045,
+            "true_positive": 9117,
+            "precision": 0.9076157292185166,
+            "recall": 1.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.08038659403805064,
+              "brier_base": 0.08405229643649745
+            }
+          },
+          "sell_30": {
+            "n": 10049,
+            "events": 8489,
+            "observed": 0.8447606727037517,
+            "base": 0.8361040285568587,
+            "predicted": 0.8413279033504062,
+            "brier": 0.12655045639594206,
+            "brier_base": 0.1312150160447426,
+            "threshold": 0.5,
+            "flagged": 10046,
+            "true_positive": 8489,
+            "precision": 0.8450129404738205,
+            "recall": 1.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.12615110091858353,
+              "brier_base": 0.12919804143379723
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 10046,
+            "short": 2,
+            "uncertain": 1,
+            "long_hits": 8489,
+            "short_hits": 0
+          }
+        },
+        "spike": {
+          "1": {
+            "n": 392,
+            "events": 21,
+            "observed": 0.05357142857142857,
+            "base": 0.042582417582417584,
+            "predicted": 0.04320232761273564,
+            "brier": 0.0506401980754523,
+            "brier_base": 0.05082228897476151,
+            "threshold": 0.06061905175464293,
+            "flagged": 40,
+            "true_positive": 3,
+            "precision": 0.075,
+            "recall": 0.14285714285714285,
+            "non_overlapping": {
+              "n": 392,
+              "brier": 0.0506401980754523,
+              "brier_base": 0.05082228897476151
+            }
+          },
+          "5": {
+            "n": 392,
+            "events": 94,
+            "observed": 0.23979591836734693,
+            "base": 0.2129120879120879,
+            "predicted": 0.20985894063391608,
+            "brier": 0.1802783015242691,
+            "brier_base": 0.18301657624165474,
+            "threshold": 0.29684720023990513,
+            "flagged": 40,
+            "true_positive": 16,
+            "precision": 0.4,
+            "recall": 0.1702127659574468,
+            "non_overlapping": {
+              "n": 84,
+              "brier": 0.18259808852918938,
+              "brier_base": 0.18887551322304066
+            }
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10079,
+          "samples": 9777,
+          "input_sha": "eaffcd66d9216dd95852d9082a21d77dde748cbce2cc0d16dbfb978bfe3ab654",
+          "ambiguous": [
+            207,
+            196,
+            159,
+            200
+          ],
+          "ticks": 26894,
+          "tick_sha": "fa1af5e16d66031f14259110a0839f24ebf4c4d604ae5d93fb02bd72fb71a78f",
+          "spike_samples": 392
+        },
+        "path": {
+          "buy_5": {
+            "n": 9777,
+            "events": 526,
+            "observed": 0.05379973406975555,
+            "base": 0.05267720550739419,
+            "predicted": 0.051391087457541895,
+            "brier": 0.050469931681913285,
+            "brier_base": 0.05090658275415244,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 1957,
+              "brier": 0.0478488785418139,
+              "brier_base": 0.048032891715140254
+            }
+          },
+          "buy_30": {
+            "n": 9777,
+            "events": 501,
+            "observed": 0.0512427124884934,
+            "base": 0.050076491585925545,
+            "predicted": 0.049127692895574414,
+            "brier": 0.04828846330873868,
+            "brier_base": 0.0486182569765086,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 327,
+              "brier": 0.022622380673526225,
+              "brier_base": 0.021770435186304643
+            }
+          },
+          "sell_5": {
+            "n": 9777,
+            "events": 8788,
+            "observed": 0.8988442262452695,
+            "base": 0.8986231514533402,
+            "predicted": 0.9018067760904215,
+            "brier": 0.0866195894423949,
+            "brier_base": 0.09092333206487588,
+            "threshold": 0.5,
+            "flagged": 9776,
+            "true_positive": 8788,
+            "precision": 0.898936170212766,
+            "recall": 1.0,
+            "non_overlapping": {
+              "n": 1957,
+              "brier": 0.0824421155223057,
+              "brier_base": 0.08727243724003757
+            }
+          },
+          "sell_30": {
+            "n": 9777,
+            "events": 8161,
+            "observed": 0.8347141249872149,
+            "base": 0.8361040285568587,
+            "predicted": 0.8390848711792362,
+            "brier": 0.13532760538847202,
+            "brier_base": 0.13796838636597603,
+            "threshold": 0.5,
+            "flagged": 9777,
+            "true_positive": 8161,
+            "precision": 0.8347141249872149,
+            "recall": 1.0,
+            "non_overlapping": {
+              "n": 327,
+              "brier": 0.12047561712101082,
+              "brier_base": 0.11525622112467887
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 9777,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 9777,
+            "short": 0,
+            "uncertain": 0,
+            "long_hits": 8161,
+            "short_hits": 0
+          }
+        },
+        "spike": {
+          "1": {
+            "n": 392,
+            "events": 19,
+            "observed": 0.04846938775510204,
+            "base": 0.042582417582417584,
+            "predicted": 0.043482279323961696,
+            "brier": 0.046305895280238485,
+            "brier_base": 0.04615476262356169,
+            "threshold": 0.06061905175464293,
+            "flagged": 28,
+            "true_positive": 1,
+            "precision": 0.03571428571428571,
+            "recall": 0.05263157894736842,
+            "non_overlapping": {
+              "n": 392,
+              "brier": 0.046305895280238485,
+              "brier_base": 0.04615476262356169
+            }
+          },
+          "5": {
+            "n": 392,
+            "events": 99,
+            "observed": 0.25255102040816324,
+            "base": 0.2129120879120879,
+            "predicted": 0.2168341365493995,
+            "brier": 0.20286349526397507,
+            "brier_base": 0.19034024746838715,
+            "threshold": 0.29684720023990513,
+            "flagged": 33,
+            "true_positive": 7,
+            "precision": 0.21212121212121213,
+            "recall": 0.0707070707070707,
+            "non_overlapping": {
+              "n": 84,
+              "brier": 0.19626217025198983,
+              "brier_base": 0.1888755132230407
+            }
+          }
+        }
+      }
+    },
+    "R_10": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20137,
+        "samples": 19799,
+        "input_sha": "4df9fc03ad32cd7e110a5011cd74a488c89779e9c3e84d8a7e8240be5e449f6f",
+        "ambiguous": [
+          260,
+          7,
+          272,
+          7
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10045,
+          "input_sha": "da5d4ffe7846aede601d2d89ab47df9b60014aab6ccc94846a5f2ee8dfd9ed0f",
+          "ambiguous": [
+            115,
+            6,
+            127,
+            0
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10045,
+            "events": 4076,
+            "observed": 0.4057740169238427,
+            "base": 0.40375776554371434,
+            "predicted": 0.40283963026254405,
+            "brier": 0.24119817944447466,
+            "brier_base": 0.24112552938295959,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24198039962444587,
+              "brier_base": 0.24202515256663978
+            }
+          },
+          "buy_30": {
+            "n": 10045,
+            "events": 2754,
+            "observed": 0.2741662518666003,
+            "base": 0.26779130259103995,
+            "predicted": 0.2681402451536781,
+            "brier": 0.19938146576948923,
+            "brier_base": 0.19903975818228614,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.2161477532657618,
+              "brier_base": 0.21450320164264705
+            }
+          },
+          "sell_5": {
+            "n": 10045,
+            "events": 3946,
+            "observed": 0.39283225485316076,
+            "base": 0.3995151270266175,
+            "predicted": 0.3991315957377337,
+            "brier": 0.23892696098280852,
+            "brier_base": 0.23855973518062892,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2370872651616157,
+              "brier_base": 0.23710067160306592
+            }
+          },
+          "sell_30": {
+            "n": 10045,
+            "events": 2615,
+            "observed": 0.2603285216525635,
+            "base": 0.2611242992070307,
+            "predicted": 0.25953427703684245,
+            "brier": 0.1930211517895821,
+            "brier_base": 0.19255821572867052,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.18873020265252732,
+              "brier_base": 0.18798028092955352
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10045,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10045,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 10044,
+          "input_sha": "7d8a6b2df1bfeab6c429ff112bd99c3a94ffee7cb3cfbc777ecd243c847eaf67",
+          "ambiguous": [
+            140,
+            3,
+            127,
+            4
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10044,
+            "events": 4086,
+            "observed": 0.4068100358422939,
+            "base": 0.40375776554371434,
+            "predicted": 0.40303566727067075,
+            "brier": 0.24138848459038656,
+            "brier_base": 0.24132494693426101,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2387064650666308,
+              "brier_base": 0.2390564866281872
+            }
+          },
+          "buy_30": {
+            "n": 10044,
+            "events": 2720,
+            "observed": 0.2708084428514536,
+            "base": 0.26779130259103995,
+            "predicted": 0.2685078847439068,
+            "brier": 0.19765432825865184,
+            "brier_base": 0.1974803332671756,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.1985084331151795,
+              "brier_base": 0.19925367524564075
+            }
+          },
+          "sell_5": {
+            "n": 10044,
+            "events": 4095,
+            "observed": 0.40770609318996415,
+            "base": 0.3995151270266175,
+            "predicted": 0.3980785820511965,
+            "brier": 0.24189539586930317,
+            "brier_base": 0.24154892669242953,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24519084366614455,
+              "brier_base": 0.24499948251341142
+            }
+          },
+          "sell_30": {
+            "n": 10044,
+            "events": 2660,
+            "observed": 0.2648347272003186,
+            "base": 0.2611242992070307,
+            "predicted": 0.2581145288600642,
+            "brier": 0.1950875203249741,
+            "brier_base": 0.19471106174494487,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.1950899772904315,
+              "brier_base": 0.195110898863672
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10044,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10044,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      }
+    },
+    "R_25": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20158,
+        "samples": 19605,
+        "input_sha": "df09d54153fa457276b7f269cea991e230378db880590ae55e37b84e87397a5b",
+        "ambiguous": [
+          275,
+          8,
+          277,
+          6
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10044,
+          "input_sha": "c6017fd870438c485d895b5240acee53e61ac488a654423a3b68b30f19a990c8",
+          "ambiguous": [
+            120,
+            7,
+            139,
+            3
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10044,
+            "events": 4099,
+            "observed": 0.40810434090003983,
+            "base": 0.4085692425401683,
+            "predicted": 0.4112528957286071,
+            "brier": 0.24226794955790007,
+            "brier_base": 0.24155540397211892,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24155541288553375,
+              "brier_base": 0.24061928718612907
+            }
+          },
+          "buy_30": {
+            "n": 10044,
+            "events": 2682,
+            "observed": 0.2670250896057348,
+            "base": 0.2712573323131854,
+            "predicted": 0.27135918569312695,
+            "brier": 0.1964397035524187,
+            "brier_base": 0.19574060300511886,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.18659744579156587,
+              "brier_base": 0.18692765327698296
+            }
+          },
+          "sell_5": {
+            "n": 10044,
+            "events": 4018,
+            "observed": 0.4000398247710076,
+            "base": 0.396327467482785,
+            "predicted": 0.393533131903894,
+            "brier": 0.2404674299327619,
+            "brier_base": 0.24002174496482448,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24185684655401762,
+              "brier_base": 0.24104505498282341
+            }
+          },
+          "sell_30": {
+            "n": 10044,
+            "events": 2685,
+            "observed": 0.2673237753882915,
+            "base": 0.26391226727875544,
+            "predicted": 0.26074171461065715,
+            "brier": 0.1963795451424976,
+            "brier_base": 0.1958734128880232,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.2049390603306017,
+              "brier_base": 0.20495966894701606
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10044,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10044,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 10043,
+          "input_sha": "15365ebd3b9802099b4ded5bb9312f3987d0c0307d7d5e2fd880fce43ac18df5",
+          "ambiguous": [
+            141,
+            4,
+            117,
+            2
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10043,
+            "events": 4006,
+            "observed": 0.3988847953798666,
+            "base": 0.4085692425401683,
+            "predicted": 0.41112192196764963,
+            "brier": 0.24038141471790223,
+            "brier_base": 0.23986950391142922,
+            "threshold": 0.5,
+            "flagged": 1,
+            "true_positive": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24066868410274958,
+              "brier_base": 0.2397095284054342
+            }
+          },
+          "buy_30": {
+            "n": 10043,
+            "events": 2656,
+            "observed": 0.2644628099173554,
+            "base": 0.2712573323131854,
+            "predicted": 0.27100307943847446,
+            "brier": 0.1949410557120374,
+            "brier_base": 0.19456839762255954,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.20495584745932555,
+              "brier_base": 0.2033151876784264
+            }
+          },
+          "sell_5": {
+            "n": 10043,
+            "events": 4076,
+            "observed": 0.40585482425570046,
+            "base": 0.396327467482785,
+            "predicted": 0.3935243606045997,
+            "brier": 0.24177876364900217,
+            "brier_base": 0.2412274564111533,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24437113721262585,
+              "brier_base": 0.24290187646074368
+            }
+          },
+          "sell_30": {
+            "n": 10043,
+            "events": 2723,
+            "observed": 0.27113412326993924,
+            "base": 0.26391226727875544,
+            "predicted": 0.26085746612674715,
+            "brier": 0.19820526532431604,
+            "brier_base": 0.197672565672538,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.2014493846671987,
+              "brier_base": 0.20073123194305348
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 1,
+            "uncertain": 10042,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10043,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      }
+    },
+    "R_50": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20158,
+        "samples": 19605,
+        "input_sha": "70ebbab4bb4873e1daf6a57ccbcfdf930319d94482cafb338e4e1bf3ca8a6b96",
+        "ambiguous": [
+          253,
+          6,
+          270,
+          13
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10043,
+          "input_sha": "7cda8a906a75fdb5ae6ed79a1923dd0f8a555db4efca53f281980203fc01e6df",
+          "ambiguous": [
+            130,
+            5,
+            137,
+            5
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10043,
+            "events": 4135,
+            "observed": 0.41172956287961765,
+            "base": 0.40158122927824536,
+            "predicted": 0.40085492385606736,
+            "brier": 0.24212298582872477,
+            "brier_base": 0.24231131860546135,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.23839021344655223,
+              "brier_base": 0.2399045711609341
+            }
+          },
+          "buy_30": {
+            "n": 10043,
+            "events": 2801,
+            "observed": 0.2789007268744399,
+            "base": 0.26416730425911755,
+            "predicted": 0.264511872333557,
+            "brier": 0.2013620200629098,
+            "brier_base": 0.20133218516531065,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.20331092700949974,
+              "brier_base": 0.20354022192540283
+            }
+          },
+          "sell_5": {
+            "n": 10043,
+            "events": 3943,
+            "observed": 0.3926117693916161,
+            "base": 0.4071920428462127,
+            "predicted": 0.40848297254352195,
+            "brier": 0.23916790018261908,
+            "brier_base": 0.23868035230081133,
+            "threshold": 0.5,
+            "flagged": 3,
+            "true_positive": 1,
+            "precision": 0.3333333333333333,
+            "recall": 0.000253613999492772,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24015151828645692,
+              "brier_base": 0.24032876415837273
+            }
+          },
+          "sell_30": {
+            "n": 10043,
+            "events": 2636,
+            "observed": 0.2624713730956885,
+            "base": 0.2741137464932415,
+            "predicted": 0.274639187617424,
+            "brier": 0.1942874601538436,
+            "brier_base": 0.1937156962592805,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.1980674614636255,
+              "brier_base": 0.19785863896650158
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10043,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 3,
+            "uncertain": 10040,
+            "long_hits": 0,
+            "short_hits": 1
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 10041,
+          "input_sha": "058e563952bb1f261e64adc303f91d3d9a322abc5a0dd0d3ea8c5657adfe5d2d",
+          "ambiguous": [
+            135,
+            1,
+            138,
+            5
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10041,
+            "events": 3991,
+            "observed": 0.39747037147694453,
+            "base": 0.40158122927824536,
+            "predicted": 0.40058794629553623,
+            "brier": 0.23973586173343517,
+            "brier_base": 0.2395045744267868,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2009,
+              "brier": 0.23743811557532357,
+              "brier_base": 0.23778820041712878
+            }
+          },
+          "buy_30": {
+            "n": 10041,
+            "events": 2598,
+            "observed": 0.25873916940543773,
+            "base": 0.26416730425911755,
+            "predicted": 0.26296366501718266,
+            "brier": 0.19202425781664118,
+            "brier_base": 0.19182267626881164,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.184655653877314,
+              "brier_base": 0.1824208760381596
+            }
+          },
+          "sell_5": {
+            "n": 10041,
+            "events": 4088,
+            "observed": 0.4071307638681406,
+            "base": 0.4071920428462127,
+            "predicted": 0.4084914517533789,
+            "brier": 0.24155754628686596,
+            "brier_base": 0.24137530873539811,
+            "threshold": 0.5,
+            "flagged": 8,
+            "true_positive": 2,
+            "precision": 0.25,
+            "recall": 0.0004892367906066536,
+            "non_overlapping": {
+              "n": 2009,
+              "brier": 0.24018117199425285,
+              "brier_base": 0.24045825112637106
+            }
+          },
+          "sell_30": {
+            "n": 10041,
+            "events": 2708,
+            "observed": 0.26969425356040233,
+            "base": 0.2741137464932415,
+            "predicted": 0.2755494458635857,
+            "brier": 0.19720328103976595,
+            "brier_base": 0.19697879507468322,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.21491122787713227,
+              "brier_base": 0.21404153474012005
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10041,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 8,
+            "uncertain": 10033,
+            "long_hits": 0,
+            "short_hits": 2
+          }
+        }
+      }
+    },
+    "R_75": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20158,
+        "samples": 19616,
+        "input_sha": "baf5f53aceddef5e674e6c47ff1b6a71b96b7a20081aa9ccdfc97d79173cbe57",
+        "ambiguous": [
+          249,
+          11,
+          243,
+          3
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10049,
+          "input_sha": "961cffe517b95c5923f87654546130c9a61fef1e2b6cc3d2be12fb74c8b387af",
+          "ambiguous": [
+            125,
+            5,
+            132,
+            2
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10049,
+            "events": 4024,
+            "observed": 0.4004378545128869,
+            "base": 0.4070146818923328,
+            "predicted": 0.40828457939534313,
+            "brier": 0.24069843094781743,
+            "brier_base": 0.24013063384438194,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24003179245502015,
+              "brier_base": 0.2394940695345422
+            }
+          },
+          "buy_30": {
+            "n": 10049,
+            "events": 2670,
+            "observed": 0.26569807941088663,
+            "base": 0.2714620717781403,
+            "predicted": 0.2735086834521393,
+            "brier": 0.19600608456388668,
+            "brier_base": 0.19513583361626255,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.19638977384404616,
+              "brier_base": 0.19375934407690798
+            }
+          },
+          "sell_5": {
+            "n": 10049,
+            "events": 4004,
+            "observed": 0.3984476067270375,
+            "base": 0.3985522022838499,
+            "predicted": 0.3972736430555911,
+            "brier": 0.23999367856382203,
+            "brier_base": 0.23968712236076406,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2405704133820007,
+              "brier_base": 0.24030492536514078
+            }
+          },
+          "sell_30": {
+            "n": 10049,
+            "events": 2720,
+            "observed": 0.27067369887551,
+            "base": 0.2651916802610114,
+            "predicted": 0.26344156602178914,
+            "brier": 0.19817074846326493,
+            "brier_base": 0.19743950014064945,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.2047883742266238,
+              "brier_base": 0.20350149519132368
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 10049,
+          "input_sha": "4b1cc58fe0986b4843f70e19a24fefe9aa51371b444b0463b78a2627f90853e1",
+          "ambiguous": [
+            138,
+            1,
+            132,
+            5
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10049,
+            "events": 4075,
+            "observed": 0.40551298636680266,
+            "base": 0.4070146818923328,
+            "predicted": 0.40703570831386293,
+            "brier": 0.24176064647640758,
+            "brier_base": 0.24107445934413138,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24078280129110646,
+              "brier_base": 0.2401417284666354
+            }
+          },
+          "buy_30": {
+            "n": 10049,
+            "events": 2757,
+            "observed": 0.27435565727933126,
+            "base": 0.2714620717781403,
+            "predicted": 0.27119053597350584,
+            "brier": 0.19983686958586178,
+            "brier_base": 0.19909300343521008,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.20073711573623745,
+              "brier_base": 0.19921696624340013
+            }
+          },
+          "sell_5": {
+            "n": 10049,
+            "events": 4014,
+            "observed": 0.39944273061996216,
+            "base": 0.3985522022838499,
+            "predicted": 0.398310680891753,
+            "brier": 0.2403749681503775,
+            "brier_base": 0.23988902861554792,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.23854683451820488,
+              "brier_base": 0.23828606371904823
+            }
+          },
+          "sell_30": {
+            "n": 10049,
+            "events": 2683,
+            "observed": 0.2669917404716887,
+            "base": 0.2651916802610114,
+            "predicted": 0.2650313095220526,
+            "brier": 0.1960170587597725,
+            "brier_base": 0.19571039120834918,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.20966219071320447,
+              "brier_base": 0.21051069876562187
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      }
+    },
+    "R_100": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20137,
+        "samples": 19669,
+        "input_sha": "aba02acb7e0151cee8576731e0740f12218e17bb7e2d2496bb0cd671696bce8a",
+        "ambiguous": [
+          260,
+          5,
+          243,
+          11
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 9981,
+          "input_sha": "7e49f9d65dbea3db47b3afc71056902781d22d62da6b46a0a5356a6d523f8202",
+          "ambiguous": [
+            141,
+            11,
+            128,
+            7
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 9981,
+            "events": 4166,
+            "observed": 0.4173930467888989,
+            "base": 0.3935634755198536,
+            "predicted": 0.39372345475681053,
+            "brier": 0.2442335177958474,
+            "brier_base": 0.24374393974804553,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2008,
+              "brier": 0.24338945844334423,
+              "brier_base": 0.24288256316617635
+            }
+          },
+          "buy_30": {
+            "n": 9981,
+            "events": 2845,
+            "observed": 0.2850415790001002,
+            "base": 0.25705424780110836,
+            "predicted": 0.25818569542608905,
+            "brier": 0.20519548914280278,
+            "brier_base": 0.20457616794887185,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.18394378274714088,
+              "brier_base": 0.18356110080877405
+            }
+          },
+          "sell_5": {
+            "n": 9981,
+            "events": 3873,
+            "observed": 0.38803727081454764,
+            "base": 0.4114596573287915,
+            "predicted": 0.41194051630488304,
+            "brier": 0.2386233610640598,
+            "brier_base": 0.2380129554633677,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2008,
+              "brier": 0.23846567927943976,
+              "brier_base": 0.23826174678929096
+            }
+          },
+          "sell_30": {
+            "n": 9981,
+            "events": 2526,
+            "observed": 0.2530808536218816,
+            "base": 0.2790685850831257,
+            "predicted": 0.2815042595577581,
+            "brier": 0.19030616914762746,
+            "brier_base": 0.18970629733840308,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.2055758272405778,
+              "brier_base": 0.20582164680380108
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 9981,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 9981,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 9994,
+          "input_sha": "7b3f61934c0517929af60017d2eea58febfe85d6e0d37267e6dd85c2ef867285",
+          "ambiguous": [
+            134,
+            5,
+            135,
+            1
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 9994,
+            "events": 4003,
+            "observed": 0.4005403241945167,
+            "base": 0.3935634755198536,
+            "predicted": 0.3917914209807928,
+            "brier": 0.24026585876492826,
+            "brier_base": 0.24015644930609734,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2008,
+              "brier": 0.24476746972084146,
+              "brier_base": 0.2440487003865764
+            }
+          },
+          "buy_30": {
+            "n": 9994,
+            "events": 2628,
+            "observed": 0.26295777466479886,
+            "base": 0.25705424780110836,
+            "predicted": 0.25549446035656614,
+            "brier": 0.194188651237776,
+            "brier_base": 0.19384583503756603,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.20008798316650525,
+              "brier_base": 0.1995157472218356
+            }
+          },
+          "sell_5": {
+            "n": 9994,
+            "events": 4080,
+            "observed": 0.4082449469681809,
+            "base": 0.4114596573287915,
+            "predicted": 0.4139094057914412,
+            "brier": 0.24170740528066434,
+            "brier_base": 0.2415913446058307,
+            "threshold": 0.5,
+            "flagged": 1,
+            "true_positive": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2008,
+              "brier": 0.24097568138030792,
+              "brier_base": 0.240466436596841
+            }
+          },
+          "sell_30": {
+            "n": 9994,
+            "events": 2675,
+            "observed": 0.2676605963578147,
+            "base": 0.2790685850831257,
+            "predicted": 0.2830466207858446,
+            "brier": 0.1962790758226328,
+            "brier_base": 0.1961485437219505,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.1879798738552144,
+              "brier_base": 0.1873557374973161
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 9994,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 1,
+            "uncertain": 9993,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      }
+    },
+    "1HZ10V": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20137,
+        "samples": 19747,
+        "input_sha": "3d8ad27091c3230338e9643f841d1cd33b38e100f35fd98ec0535c74421c40d3",
+        "ambiguous": [
+          230,
+          9,
+          254,
+          6
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10021,
+          "input_sha": "160692aedb132468961bad2a5e6915b912c606a7e254cca1c5121cec3aaa89c4",
+          "ambiguous": [
+            123,
+            4,
+            121,
+            6
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10021,
+            "events": 4041,
+            "observed": 0.4032531683464724,
+            "base": 0.40294728313161493,
+            "predicted": 0.40257318233138545,
+            "brier": 0.24076603884004752,
+            "brier_base": 0.24064014413076867,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2009,
+              "brier": 0.24172227715796502,
+              "brier_base": 0.2407236592054099
+            }
+          },
+          "buy_30": {
+            "n": 10021,
+            "events": 2727,
+            "observed": 0.2721285300868177,
+            "base": 0.26388818554717175,
+            "predicted": 0.26437349807304866,
+            "brier": 0.19849623265806826,
+            "brier_base": 0.1981424964777377,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.20290626966906558,
+              "brier_base": 0.20214151511953288
+            }
+          },
+          "sell_5": {
+            "n": 10021,
+            "events": 3958,
+            "observed": 0.39497056182017765,
+            "base": 0.39611080164075557,
+            "predicted": 0.3957901602109896,
+            "brier": 0.23946446234792895,
+            "brier_base": 0.2389701172624793,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2009,
+              "brier": 0.24003967631261428,
+              "brier_base": 0.23891883367611458
+            }
+          },
+          "sell_30": {
+            "n": 10021,
+            "events": 2614,
+            "observed": 0.2608522103582477,
+            "base": 0.2617106395908239,
+            "predicted": 0.261206461791367,
+            "brier": 0.19303440067321334,
+            "brier_base": 0.19280907161021155,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.18403441768683723,
+              "brier_base": 0.18230230265255506
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10021,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10021,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 10019,
+          "input_sha": "a8c4b53004d7bf789fa1bb82361e4291862c2cb461e5447f5baf49fed5a66a41",
+          "ambiguous": [
+            124,
+            1,
+            142,
+            2
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10019,
+            "events": 4060,
+            "observed": 0.405230062880527,
+            "base": 0.40294728313161493,
+            "predicted": 0.40280110952498005,
+            "brier": 0.24127220716897496,
+            "brier_base": 0.2410238701017531,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2008,
+              "brier": 0.2407664694896986,
+              "brier_base": 0.24008601931998405
+            }
+          },
+          "buy_30": {
+            "n": 10019,
+            "events": 2710,
+            "observed": 0.270486076454736,
+            "base": 0.26388818554717175,
+            "predicted": 0.2644697176482435,
+            "brier": 0.19780663221410844,
+            "brier_base": 0.19736689106328684,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.207654214517903,
+              "brier_base": 0.20637038343809105
+            }
+          },
+          "sell_5": {
+            "n": 10019,
+            "events": 3980,
+            "observed": 0.39724523405529494,
+            "base": 0.39611080164075557,
+            "predicted": 0.39573219965828704,
+            "brier": 0.23979292831985566,
+            "brier_base": 0.23944274501255206,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2008,
+              "brier": 0.2402314485946393,
+              "brier_base": 0.2394770543185907
+            }
+          },
+          "sell_30": {
+            "n": 10019,
+            "events": 2627,
+            "observed": 0.26220181654855773,
+            "base": 0.2617106395908239,
+            "predicted": 0.2610432652019935,
+            "brier": 0.19404007079038532,
+            "brier_base": 0.193452265201998,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.19315179397157078,
+              "brier_base": 0.19368328703030674
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10019,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10019,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      }
+    },
+    "1HZ15V": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20159,
+        "samples": 19615,
+        "input_sha": "f5a211999c364291865996a514eb51d93eaeb1d3950caeb23946969fcd0a2264",
+        "ambiguous": [
+          237,
+          6,
+          253,
+          6
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10046,
+          "input_sha": "ab987ab069ff556fab6dfe2bb33dd43745ed281a2f6798bff520d35e5c2bf311",
+          "ambiguous": [
+            164,
+            4,
+            154,
+            6
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10046,
+            "events": 4095,
+            "observed": 0.40762492534342026,
+            "base": 0.40050981391791995,
+            "predicted": 0.4008179525599165,
+            "brier": 0.24215657503741686,
+            "brier_base": 0.2415174703927885,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2402548737450752,
+              "brier_base": 0.23970327428013508
+            }
+          },
+          "buy_30": {
+            "n": 10046,
+            "events": 2822,
+            "observed": 0.28090782400955605,
+            "base": 0.2640326280907469,
+            "predicted": 0.26428758112431705,
+            "brier": 0.20316389487425635,
+            "brier_base": 0.20228339065707054,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.18520540472911767,
+              "brier_base": 0.18523158389984254
+            }
+          },
+          "sell_5": {
+            "n": 10046,
+            "events": 3883,
+            "observed": 0.3865219988054947,
+            "base": 0.4041804741269437,
+            "predicted": 0.4041036250553839,
+            "brier": 0.23809091228358253,
+            "brier_base": 0.23743456499557805,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.23903498183616234,
+              "brier_base": 0.2390640482457861
+            }
+          },
+          "sell_30": {
+            "n": 10046,
+            "events": 2424,
+            "observed": 0.24129006569779016,
+            "base": 0.27055824624012237,
+            "predicted": 0.2705443882090849,
+            "brier": 0.18473146564226742,
+            "brier_base": 0.18392579628560488,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.17705758043783804,
+              "brier_base": 0.17730667974734085
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10046,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10046,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 10045,
+          "input_sha": "e1388466fd82ec2c49ed5f4d1d1c7f924269c544c2fba2940181771c3fa8afeb",
+          "ambiguous": [
+            134,
+            4,
+            147,
+            11
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10045,
+            "events": 3928,
+            "observed": 0.391040318566451,
+            "base": 0.40050981391791995,
+            "predicted": 0.4002962709051956,
+            "brier": 0.23854020585810312,
+            "brier_base": 0.238217459164111,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2369279342429577,
+              "brier_base": 0.23673341797917746
+            }
+          },
+          "buy_30": {
+            "n": 10045,
+            "events": 2525,
+            "observed": 0.25136884021901446,
+            "base": 0.2640326280907469,
+            "predicted": 0.2641060454559941,
+            "brier": 0.18909729501940725,
+            "brier_base": 0.18834291790922228,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.1897194043348194,
+              "brier_base": 0.1880491047584605
+            }
+          },
+          "sell_5": {
+            "n": 10045,
+            "events": 4109,
+            "observed": 0.40905923344947737,
+            "base": 0.4041804741269437,
+            "predicted": 0.40455331703209346,
+            "brier": 0.2422692009317093,
+            "brier_base": 0.24175357927173052,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2452120385472524,
+              "brier_base": 0.24478461695462525
+            }
+          },
+          "sell_30": {
+            "n": 10045,
+            "events": 2756,
+            "observed": 0.27436535589845695,
+            "base": 0.27055824624012237,
+            "predicted": 0.27108757494622615,
+            "brier": 0.19958422089872246,
+            "brier_base": 0.1991035014651206,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.2036596959672858,
+              "brier_base": 0.20470271004702775
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10045,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10045,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      }
+    },
+    "1HZ25V": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20159,
+        "samples": 19617,
+        "input_sha": "f6e27f5cb5a8808d356396dafde4b7c192a9e7bb875d06ba982840a74152212b",
+        "ambiguous": [
+          240,
+          7,
+          265,
+          9
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10049,
+          "input_sha": "ac14d2906c8e3188bb3af6be38286815a64449465efe7837ff3d988595596f4a",
+          "ambiguous": [
+            112,
+            3,
+            119,
+            4
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10049,
+            "events": 4075,
+            "observed": 0.40551298636680266,
+            "base": 0.4033746240505684,
+            "predicted": 0.4085532618611695,
+            "brier": 0.24128306489599058,
+            "brier_base": 0.24107677684807546,
+            "threshold": 0.5,
+            "flagged": 1,
+            "true_positive": 1,
+            "precision": 1.0,
+            "recall": 0.000245398773006135,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.23962852068192297,
+              "brier_base": 0.23953066482405272
+            }
+          },
+          "buy_30": {
+            "n": 10049,
+            "events": 2671,
+            "observed": 0.26579759180017914,
+            "base": 0.2639547331396238,
+            "predicted": 0.26647162378009936,
+            "brier": 0.1957438049814316,
+            "brier_base": 0.19515262812144724,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.19238624766467916,
+              "brier_base": 0.19227471736682633
+            }
+          },
+          "sell_5": {
+            "n": 10049,
+            "events": 3985,
+            "observed": 0.3965568713304806,
+            "base": 0.3932813376153336,
+            "predicted": 0.3926686255623454,
+            "brier": 0.23967254516071526,
+            "brier_base": 0.23931024825218034,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.23933512280861394,
+              "brier_base": 0.23898326318658075
+            }
+          },
+          "sell_30": {
+            "n": 10049,
+            "events": 2594,
+            "observed": 0.2581351378246592,
+            "base": 0.2520263037161645,
+            "predicted": 0.25422105414413415,
+            "brier": 0.19194615061157858,
+            "brier_base": 0.19153870629906847,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.1651645647491073,
+              "brier_base": 0.16418717625618054
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 1,
+            "uncertain": 10048,
+            "long_hits": 0,
+            "short_hits": 1
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 10049,
+          "input_sha": "47d056cbb297ee8297f6466bcd7b71433d4b373195987459e69d4de647658b07",
+          "ambiguous": [
+            141,
+            1,
+            146,
+            2
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10049,
+            "events": 4033,
+            "observed": 0.40133346601651904,
+            "base": 0.4033746240505684,
+            "predicted": 0.4095644889706588,
+            "brier": 0.2404939843294937,
+            "brier_base": 0.2402690813978066,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.23832193151007994,
+              "brier_base": 0.23789620572839068
+            }
+          },
+          "buy_30": {
+            "n": 10049,
+            "events": 2710,
+            "observed": 0.26967857498258535,
+            "base": 0.2639547331396238,
+            "predicted": 0.26666212211217605,
+            "brier": 0.1968709438936668,
+            "brier_base": 0.19698480354339065,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.19898509948010348,
+              "brier_base": 0.20073007020958608
+            }
+          },
+          "sell_5": {
+            "n": 10049,
+            "events": 4007,
+            "observed": 0.3987461438949149,
+            "base": 0.3932813376153336,
+            "predicted": 0.39268017586916626,
+            "brier": 0.24023353799228,
+            "brier_base": 0.23977752073152406,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24466129477652637,
+              "brier_base": 0.24439883709863844
+            }
+          },
+          "sell_30": {
+            "n": 10049,
+            "events": 2605,
+            "observed": 0.2592297741068763,
+            "base": 0.2520263037161645,
+            "predicted": 0.2554881991073024,
+            "brier": 0.19240461735553557,
+            "brier_base": 0.19208158830904404,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.21040456615405745,
+              "brier_base": 0.2115612555462267
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      }
+    },
+    "1HZ30V": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20158,
+        "samples": 19612,
+        "input_sha": "877a397c57096d968b3b126a3c621eb61b256e285de99750d2c7680d5fc9a6b9",
+        "ambiguous": [
+          277,
+          12,
+          252,
+          7
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10048,
+          "input_sha": "9bff47c0f5d0342b29c3978a5c12e7a4f7e7f38aa7cd71c246469c3b81bf6434",
+          "ambiguous": [
+            107,
+            2,
+            106,
+            4
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10048,
+            "events": 4101,
+            "observed": 0.408140923566879,
+            "base": 0.4022027330205996,
+            "predicted": 0.40319717320663434,
+            "brier": 0.24229601741779117,
+            "brier_base": 0.24159717218381796,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24384300382510388,
+              "brier_base": 0.24302148414854252
+            }
+          },
+          "buy_30": {
+            "n": 10048,
+            "events": 2671,
+            "observed": 0.26582404458598724,
+            "base": 0.27325107077299615,
+            "predicted": 0.27630499351388305,
+            "brier": 0.19634822807025282,
+            "brier_base": 0.19521678262391684,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.17234292175360882,
+              "brier_base": 0.17078061917182638
+            }
+          },
+          "sell_5": {
+            "n": 10048,
+            "events": 3997,
+            "observed": 0.3977906050955414,
+            "base": 0.3934325922904344,
+            "predicted": 0.39393430002990215,
+            "brier": 0.24014389807969444,
+            "brier_base": 0.23957223186887389,
+            "threshold": 0.5,
+            "flagged": 2,
+            "true_positive": 2,
+            "precision": 1.0,
+            "recall": 0.0005003752814610958,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24015689052503283,
+              "brier_base": 0.2394069075144143
+            }
+          },
+          "sell_30": {
+            "n": 10048,
+            "events": 2623,
+            "observed": 0.261046974522293,
+            "base": 0.2542321027942076,
+            "predicted": 0.255247624654346,
+            "brier": 0.19377639236496796,
+            "brier_base": 0.19294789409172056,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.19053670484806207,
+              "brier_base": 0.1893519994791786
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10048,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 2,
+            "uncertain": 10046,
+            "long_hits": 0,
+            "short_hits": 2
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 10048,
+          "input_sha": "3a7ac53bb3f40a7cae8bef3445217d167e0360d66a334f0b1ba641d6ba7188af",
+          "ambiguous": [
+            139,
+            4,
+            139,
+            7
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10048,
+            "events": 4088,
+            "observed": 0.4068471337579618,
+            "base": 0.4022027330205996,
+            "predicted": 0.4027345527012543,
+            "brier": 0.24154081920682127,
+            "brier_base": 0.24134411396910213,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.23913831444579062,
+              "brier_base": 0.23854519133157492
+            }
+          },
+          "buy_30": {
+            "n": 10048,
+            "events": 2705,
+            "observed": 0.2692078025477707,
+            "base": 0.27325107077299615,
+            "predicted": 0.2754120573439752,
+            "brier": 0.1970607590545118,
+            "brier_base": 0.19675130961311232,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.19743041169356793,
+              "brier_base": 0.19785511818400595
+            }
+          },
+          "sell_5": {
+            "n": 10048,
+            "events": 3963,
+            "observed": 0.39440684713375795,
+            "base": 0.3934325922904344,
+            "predicted": 0.39416195678803817,
+            "brier": 0.2393636810233169,
+            "brier_base": 0.23885103524026613,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2420522379992932,
+              "brier_base": 0.24142161472484389
+            }
+          },
+          "sell_30": {
+            "n": 10048,
+            "events": 2604,
+            "observed": 0.259156050955414,
+            "base": 0.2542321027942076,
+            "predicted": 0.25531226241673766,
+            "brier": 0.19231241945955502,
+            "brier_base": 0.19201843747410313,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.1834735180952232,
+              "brier_base": 0.18495018639489574
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10048,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10048,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      }
+    },
+    "1HZ50V": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20158,
+        "samples": 19615,
+        "input_sha": "cd5a716da00819b36728dbc023a85e7e90c198544fa451baad748cd70aded61d",
+        "ambiguous": [
+          285,
+          13,
+          275,
+          10
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10049,
+          "input_sha": "6096e489172ac47b0022a3b7f78d70f185847b7e77770cf92d8ce6c3a672c454",
+          "ambiguous": [
+            157,
+            4,
+            139,
+            8
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10049,
+            "events": 4097,
+            "observed": 0.40770225893123696,
+            "base": 0.40943155748151927,
+            "predicted": 0.4060820992128705,
+            "brier": 0.24177120746316755,
+            "brier_base": 0.24148411746707954,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24345233712942493,
+              "brier_base": 0.2430628434338505
+            }
+          },
+          "buy_30": {
+            "n": 10049,
+            "events": 2724,
+            "observed": 0.2710717484326799,
+            "base": 0.26938567422890647,
+            "predicted": 0.2651023549488249,
+            "brier": 0.19808812821159333,
+            "brier_base": 0.19759469848055045,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.18707608290841357,
+              "brier_base": 0.18684320290663273
+            }
+          },
+          "sell_5": {
+            "n": 10049,
+            "events": 3874,
+            "observed": 0.3855109961190168,
+            "base": 0.3851644149885292,
+            "predicted": 0.3869075536960535,
+            "brier": 0.23726368435932677,
+            "brier_base": 0.2368923881088202,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.23497977189513075,
+              "brier_base": 0.2342783528705963
+            }
+          },
+          "sell_30": {
+            "n": 10049,
+            "events": 2498,
+            "observed": 0.24858194845258236,
+            "base": 0.25016568952332396,
+            "predicted": 0.2505847799454021,
+            "brier": 0.18723431906137206,
+            "brier_base": 0.18679147159187923,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.18378781902645036,
+              "brier_base": 0.1833982701168339
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 10048,
+          "input_sha": "e10f7d1d26819e13376349a02b59a62a6bb8cf6107da13430e4daa8519dc6485",
+          "ambiguous": [
+            148,
+            5,
+            117,
+            4
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10048,
+            "events": 4124,
+            "observed": 0.4104299363057325,
+            "base": 0.40943155748151927,
+            "predicted": 0.4015746906923399,
+            "brier": 0.2427441967219416,
+            "brier_base": 0.24197820045008153,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24494217712961702,
+              "brier_base": 0.24378378625986824
+            }
+          },
+          "buy_30": {
+            "n": 10048,
+            "events": 2701,
+            "observed": 0.2688097133757962,
+            "base": 0.26938567422890647,
+            "predicted": 0.25978309292004426,
+            "brier": 0.1977190615418192,
+            "brier_base": 0.19655138310152281,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.1999873959768868,
+              "brier_base": 0.19785761846584915
+            }
+          },
+          "sell_5": {
+            "n": 10048,
+            "events": 3999,
+            "observed": 0.39798964968152867,
+            "base": 0.3851644149885292,
+            "predicted": 0.391303095778203,
+            "brier": 0.24063830867440392,
+            "brier_base": 0.23975837507283326,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2398123559983577,
+              "brier_base": 0.23850613062723752
+            }
+          },
+          "sell_30": {
+            "n": 10048,
+            "events": 2570,
+            "observed": 0.2557722929936306,
+            "base": 0.25016568952332396,
+            "predicted": 0.25363850767171153,
+            "brier": 0.19091161772857707,
+            "brier_base": 0.19038426113288429,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.18206243384134246,
+              "brier_base": 0.1804151738723363
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10048,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10048,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      }
+    },
+    "1HZ75V": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20158,
+        "samples": 19601,
+        "input_sha": "5ecf4aafefa71784b71a815f04cbb0878e0a5bf6cb39370ff50462afd7f374d8",
+        "ambiguous": [
+          239,
+          7,
+          226,
+          8
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10035,
+          "input_sha": "59d76d111054eec4a1c77a187f94a6d5f76ef44ed2db05561aacb4f506088045",
+          "ambiguous": [
+            132,
+            3,
+            130,
+            1
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10035,
+            "events": 4018,
+            "observed": 0.4003986048829098,
+            "base": 0.3978368450589256,
+            "predicted": 0.40541135650642246,
+            "brier": 0.2403048133002459,
+            "brier_base": 0.24008612470412508,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2009,
+              "brier": 0.2409390583271181,
+              "brier_base": 0.24126582719476883
+            }
+          },
+          "buy_30": {
+            "n": 10035,
+            "events": 2617,
+            "observed": 0.26078724464374686,
+            "base": 0.25279322483546757,
+            "predicted": 0.26768722831110464,
+            "brier": 0.1931351565957952,
+            "brier_base": 0.19284116202756454,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.1918075597419504,
+              "brier_base": 0.1923043514738455
+            }
+          },
+          "sell_5": {
+            "n": 10035,
+            "events": 4036,
+            "observed": 0.402192326856004,
+            "base": 0.40242844752818735,
+            "predicted": 0.4052917694633272,
+            "brier": 0.24083909013718305,
+            "brier_base": 0.240433714827129,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2009,
+              "brier": 0.23878159104485489,
+              "brier_base": 0.23819919663467362
+            }
+          },
+          "sell_30": {
+            "n": 10035,
+            "events": 2683,
+            "observed": 0.26736422521175884,
+            "base": 0.2689658690883118,
+            "predicted": 0.26080497818139803,
+            "brier": 0.19613888490523143,
+            "brier_base": 0.195883161551782,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.2113168184983033,
+              "brier_base": 0.21027346315931927
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10035,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10035,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 10041,
+          "input_sha": "d7b68f4a593cfe5a5c144a02ecd82afd8aaacb95880c342cd3e87af8b1780e07",
+          "ambiguous": [
+            122,
+            3,
+            133,
+            3
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10041,
+            "events": 4011,
+            "observed": 0.3994622049596654,
+            "base": 0.3978368450589256,
+            "predicted": 0.4086029686684569,
+            "brier": 0.24036926365775793,
+            "brier_base": 0.23989479356323462,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2439544378632943,
+              "brier_base": 0.24346094517760417
+            }
+          },
+          "buy_30": {
+            "n": 10041,
+            "events": 2668,
+            "observed": 0.26571058659496066,
+            "base": 0.25279322483546757,
+            "predicted": 0.27329892244185294,
+            "brier": 0.1957691481968684,
+            "brier_base": 0.19527532900114816,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.20322608244467555,
+              "brier_base": 0.2011595195394407
+            }
+          },
+          "sell_5": {
+            "n": 10041,
+            "events": 3983,
+            "observed": 0.3966736380838562,
+            "base": 0.40242844752818735,
+            "predicted": 0.40650246236896787,
+            "brier": 0.23967236463516092,
+            "brier_base": 0.23935678076491457,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2387811674494494,
+              "brier_base": 0.23874377777318456
+            }
+          },
+          "sell_30": {
+            "n": 10041,
+            "events": 2606,
+            "observed": 0.25953590279852606,
+            "base": 0.2689658690883118,
+            "predicted": 0.2572893734863905,
+            "brier": 0.19240967755977723,
+            "brier_base": 0.19226594222130655,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.1947225939779135,
+              "brier_base": 0.19372176422833268
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10041,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10041,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      }
+    },
+    "1HZ90V": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20158,
+        "samples": 19615,
+        "input_sha": "2ff1eaec671088d28c8a4db0bfca59fd78e837503022c4043330289b6c8de801",
+        "ambiguous": [
+          269,
+          7,
+          245,
+          15
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10049,
+          "input_sha": "256a7338c5e91de9bdf76b0fde6dee8e2397d14c1b43647ec04cacacacdcc814",
+          "ambiguous": [
+            124,
+            5,
+            120,
+            4
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10049,
+            "events": 4053,
+            "observed": 0.4033237138023684,
+            "base": 0.3984195768544481,
+            "predicted": 0.3912304267637988,
+            "brier": 0.24119064328675763,
+            "brier_base": 0.24067774624623758,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2417933051427403,
+              "brier_base": 0.2410132482163792
+            }
+          },
+          "buy_30": {
+            "n": 10049,
+            "events": 2677,
+            "observed": 0.26639466613593393,
+            "base": 0.26102472597501913,
+            "predicted": 0.25397451663134873,
+            "brier": 0.1960494682192453,
+            "brier_base": 0.19545738424759002,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.21167316251178084,
+              "brier_base": 0.2108057129583821
+            }
+          },
+          "sell_5": {
+            "n": 10049,
+            "events": 3981,
+            "observed": 0.3961588217733108,
+            "base": 0.4012745347947999,
+            "predicted": 0.40627169790027595,
+            "brier": 0.23979325009653965,
+            "brier_base": 0.23924318022421123,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2419339562029934,
+              "brier_base": 0.24157337313872745
+            }
+          },
+          "sell_30": {
+            "n": 10049,
+            "events": 2585,
+            "observed": 0.257239526321027,
+            "base": 0.2692837114453225,
+            "predicted": 0.27501550739606245,
+            "brier": 0.19198075140461066,
+            "brier_base": 0.19121241481446896,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.18545722249368826,
+              "brier_base": 0.1840839821627759
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 10049,
+          "input_sha": "3a05f4cd400540ead3759048902d7f6d5cf855f3ab1c52310ec3901afb1aefca",
+          "ambiguous": [
+            136,
+            4,
+            132,
+            1
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10049,
+            "events": 4023,
+            "observed": 0.40033834212359437,
+            "base": 0.3984195768544481,
+            "predicted": 0.3889760613367877,
+            "brier": 0.24059326314343574,
+            "brier_base": 0.24007123560948437,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.23920424591030562,
+              "brier_base": 0.23919389735407084
+            }
+          },
+          "buy_30": {
+            "n": 10049,
+            "events": 2555,
+            "observed": 0.254254154642253,
+            "base": 0.26102472597501913,
+            "predicted": 0.25211951567287383,
+            "brier": 0.1900833074480523,
+            "brier_base": 0.18965482012557833,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.17938346182415063,
+              "brier_base": 0.18084463382689198
+            }
+          },
+          "sell_5": {
+            "n": 10049,
+            "events": 3976,
+            "observed": 0.39566125982684847,
+            "base": 0.4012745347947999,
+            "predicted": 0.4077226042093751,
+            "brier": 0.24004499547954478,
+            "brier_base": 0.23914493615494545,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2410467688976113,
+              "brier_base": 0.23970692155773365
+            }
+          },
+          "sell_30": {
+            "n": 10049,
+            "events": 2598,
+            "observed": 0.258533187381829,
+            "base": 0.2692837114453225,
+            "predicted": 0.2749695771749722,
+            "brier": 0.19238957692272637,
+            "brier_base": 0.19180935217166087,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.20516400815221061,
+              "brier_base": 0.2061225530097899
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10049,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      }
+    },
+    "1HZ100V": {
+      "dates_utc": [
+        "2026-11-18",
+        "2026-12-02",
+        "2026-12-09",
+        "2026-12-16"
+      ],
+      "train": {
+        "m1": 20137,
+        "samples": 19781,
+        "input_sha": "c7a4125e284fe09a23e9991326df80ba1de1d7e5fd6c723bd624208bbbd545d3",
+        "ambiguous": [
+          269,
+          11,
+          279,
+          8
+        ]
+      },
+      "validation": {
+        "info": {
+          "m1": 10080,
+          "samples": 10037,
+          "input_sha": "5d928fab57ffaca8e6e7a0c626860a050961ac15d5f44241c29a21012b3a2038",
+          "ambiguous": [
+            131,
+            2,
+            126,
+            8
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10037,
+            "events": 4055,
+            "observed": 0.40400518083092557,
+            "base": 0.4086244375916283,
+            "predicted": 0.4015680667133833,
+            "brier": 0.24124623136481446,
+            "brier_base": 0.24080633222571798,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2403476646466603,
+              "brier_base": 0.23925609230518946
+            }
+          },
+          "buy_30": {
+            "n": 10037,
+            "events": 2685,
+            "observed": 0.2675102122148052,
+            "base": 0.2713715181234518,
+            "predicted": 0.2608115563333938,
+            "brier": 0.1963903077734701,
+            "brier_base": 0.19596340825891528,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.21637234335074862,
+              "brier_base": 0.21423195537569845
+            }
+          },
+          "sell_5": {
+            "n": 10037,
+            "events": 3988,
+            "observed": 0.39732987944604964,
+            "base": 0.38951519134523027,
+            "predicted": 0.4001157406924769,
+            "brier": 0.24009895740597745,
+            "brier_base": 0.2395199156955504,
+            "threshold": 0.5,
+            "flagged": 2,
+            "true_positive": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.2412795315775583,
+              "brier_base": 0.24010993121252713
+            }
+          },
+          "sell_30": {
+            "n": 10037,
+            "events": 2590,
+            "observed": 0.25804523263923484,
+            "base": 0.24963348667913654,
+            "predicted": 0.2625003896837515,
+            "brier": 0.19171088269910533,
+            "brier_base": 0.19152864802149522,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.193156379822763,
+              "brier_base": 0.19235799205316548
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10037,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 2,
+            "uncertain": 10035,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      },
+      "test": {
+        "info": {
+          "m1": 10080,
+          "samples": 10035,
+          "input_sha": "254a7441c83ff81436c51ef79ff2ac68ae979343ccf4453a4e4e490d01b2915a",
+          "ambiguous": [
+            135,
+            8,
+            143,
+            10
+          ]
+        },
+        "path": {
+          "buy_5": {
+            "n": 10035,
+            "events": 4025,
+            "observed": 0.401096163428002,
+            "base": 0.4086244375916283,
+            "predicted": 0.4010963212920284,
+            "brier": 0.24147613778866076,
+            "brier_base": 0.2402747060232222,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.24081503368918783,
+              "brier_base": 0.2392560923051895
+            }
+          },
+          "buy_30": {
+            "n": 10035,
+            "events": 2649,
+            "observed": 0.2639760837070254,
+            "base": 0.2713715181234518,
+            "predicted": 0.25951325108251094,
+            "brier": 0.1954342769727479,
+            "brier_base": 0.19434740338793466,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.1786054441717007,
+              "brier_base": 0.1773784090433593
+            }
+          },
+          "sell_5": {
+            "n": 10035,
+            "events": 3923,
+            "observed": 0.3909317389138017,
+            "base": 0.38951519134523027,
+            "predicted": 0.3993626442282768,
+            "brier": 0.23949688996416602,
+            "brier_base": 0.23810612103064685,
+            "threshold": 0.5,
+            "flagged": 14,
+            "true_positive": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 2010,
+              "brier": 0.23849688635636557,
+              "brier_base": 0.23604233129190377
+            }
+          },
+          "sell_30": {
+            "n": 10035,
+            "events": 2551,
+            "observed": 0.25421026407573494,
+            "base": 0.24963348667913654,
+            "predicted": 0.26268673090551414,
+            "brier": 0.19050432891050098,
+            "brier_base": 0.18960835260561804,
+            "threshold": 0.5,
+            "flagged": 0,
+            "true_positive": 0,
+            "precision": null,
+            "recall": 0.0,
+            "non_overlapping": {
+              "n": 335,
+              "brier": 0.19011498353707706,
+              "brier_base": 0.18936854114784174
+            }
+          }
+        },
+        "profiles": {
+          "buy": {
+            "long": 0,
+            "short": 0,
+            "uncertain": 10035,
+            "long_hits": 0,
+            "short_hits": 0
+          },
+          "sell": {
+            "long": 0,
+            "short": 14,
+            "uncertain": 10021,
+            "long_hits": 0,
+            "short_hits": 0
+          }
+        }
+      }
+    }
+  }
+}

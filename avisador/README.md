@@ -30,6 +30,18 @@ Cambiar de índice muestra primero sus registros más recientes. El filtro
 se conserva al paginar y al cambiar entre vistas compatibles, incluida la
 simulación v2. Requiere el servidor actualizado y no afecta a los avisos push.
 
+### Spikes y trayectos
+
+Desde 0.4.0, selecciona **Spikes y trayectos** y el índice. Por ejemplo,
+para Crash 500 se muestra la probabilidad experimental de un salto bajista
+en uno y cinco minutos frente a la frecuencia histórica. En los 17 índices
+se comparan compra y venta con dos objetivos antes del stop: 1,5 R en 5 min
+y 3 R en 30 min. El mayor objetivo con al menos un 50 % estimado determina
+el perfil. Se usa una apertura teórica un minuto después del cierre analizado.
+El perfil no indica cuánto tiempo mantener una operación. Consulta la
+[metodología](../ranpros_linux/README_COOLIFY.md) antes de interpretar las cifras.
+No se envían órdenes ni notificaciones de estas simulaciones.
+
 ### Notificaciones para Android
 
 1. En [Firebase Console](https://console.firebase.google.com/), registra la app

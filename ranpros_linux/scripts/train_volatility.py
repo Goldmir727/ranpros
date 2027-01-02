@@ -65,10 +65,10 @@ def scaler(x):
                 std=np.maximum(clipped.std(axis=0), 1e-9).tolist())
 
 
-def fit(x, y):
+def fit(x, y, *, l2=.001):
     """Newton con regularización L2 fija. Ningún balanceo artificial de clases."""
     x = np.column_stack([x, np.ones(len(x))])
-    regularizer = np.eye(x.shape[1]) * (len(x)*.001)
+    regularizer = np.eye(x.shape[1]) * (len(x)*l2)
     regularizer[-1, -1] = 0
     weights = []
     for target in y.T:

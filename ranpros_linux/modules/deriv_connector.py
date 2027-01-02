@@ -232,6 +232,19 @@ class DerivConnector:
             self.logger.error("Excepción obteniendo tick %s: %s", symbol, exc)
             return None
 
+    async def tick_history(self, symbol: str, start: int, end: int):
+        """Un bloque cerrado de precios por segundo para verificar saltos observados."""
+        count = end-start+1
+        if not 1 <= count <= 2000:
+            raise ValueError("Bloque de ticks fuera de rango")
+        response = await self._call(dict(ticks_history=symbol, start=start, end=end,
+                                         count=count, style="ticks"),
+                                    expect_msg_type="history", timeout=5)
+        history = response.get("history")
+        if not history or len(history["times"]) != len(history["prices"]):
+            return None
+        return list(zip(history["times"], history["prices"]))
+
     async def get_candles(
         self,
         symbol: str,

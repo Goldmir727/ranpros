@@ -11,6 +11,7 @@ const teal = Color(0xff47d7c6),
     coral = Color(0xffff857b);
 const views = {
   'all': 'Señales',
+  'paths': 'Spikes y trayectos',
   'shadow': 'Volatility v2 · simulación',
   'compatible': 'Compatibles',
   'volatility': 'Volatility',
@@ -564,9 +565,11 @@ class _FeedState extends State<Feed> {
                 key: ValueKey('$view-$symbol-${pages.last}'),
                 padding: const EdgeInsets.all(10),
                 itemCount: rows.length,
-                itemBuilder: (_, i) => view == 'shadow'
-                    ? SimulationCard(rows[i])
-                    : SignalCard(rows[i], () => edit(rows[i])),
+                itemBuilder: (_, i) => switch (view) {
+                  'paths' => PathCard(rows[i]),
+                  'shadow' => SimulationCard(rows[i]),
+                  _ => SignalCard(rows[i], () => edit(rows[i])),
+                },
               ),
             ),
             Row(
@@ -598,6 +601,92 @@ String stamp(Data r) =>
         .toLocal()
         .toString()
         .substring(0, 19);
+
+class PathCard extends StatelessWidget {
+  final Data row;
+  const PathCard(this.row, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const profiles = {
+      'long': 'Largo',
+      'short': 'Corto',
+      'uncertain': 'Indefinido',
+    };
+    final scores = row['scores'] as List;
+    final spike = row['spike'] as List?;
+    final actual = row['actual'];
+    final observed = row['spike_actual'] as List?;
+    String pct(num v) => '${(100 * v).toStringAsFixed(1)}%';
+    String hit(int i) => actual[i] == 1
+        ? 'Sí'
+        : actual[i] == 0
+        ? 'No'
+        : 'Ambiguo';
+    String outcome(int i) => actual == null
+        ? 'Pendiente'
+        : actual == 'gap'
+        ? 'Sin datos'
+        : '${hit(i)} / ${hit(i + 1)}';
+    String jump() {
+      if (observed == null) return 'Pendiente';
+      if (observed[0] < 0) return 'Sin ticks completos';
+      if (observed[0] == 1) return 'Sí, primer minuto';
+      return observed[1] == 1 ? 'Sí, minutos 2–5' : 'No';
+    }
+
+    Widget side(String key, String label, int index) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$label · ${profiles[row[key]]}',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        Text(
+          '1,5 R en 5 min: ${pct(scores[index])} · 3 R en 30 min: ${pct(scores[index + 1])}',
+        ),
+        Text(
+          'Alcanzado antes del SL: ${outcome(index)}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 10,
+          children: [
+            Text(
+              'Simulación experimental · ${stamp(row)}',
+              style: const TextStyle(color: amber),
+            ),
+            Text(row['symbol'], style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'Inicio ${stamp({'time': row['start']}).substring(11)} · 1 R = ${(row['risk'] as num).toStringAsFixed(5)} puntos',
+            ),
+            if (spike != null) ...[
+              Text(
+                'Spike ${row['up'] ? 'alcista' : 'bajista'} · 1 min ${pct(spike[0])} · 5 min ${pct(spike[1])}',
+                style: const TextStyle(color: amber),
+              ),
+              Text(
+                'Base histórica: ${pct(row['base'][0])} / ${pct(row['base'][1])}\nObservado: ${jump()}',
+              ),
+            ],
+            side('buy', 'Compra', 0),
+            side('sell', 'Venta', 2),
+            Text(
+              'Perfil: el mayor objetivo con al menos 50 % estimado. Sin órdenes.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class SimulationCard extends StatelessWidget {
   final Data row;

@@ -56,6 +56,7 @@ class DashboardServer:
         journal: Any = None,
         push_devices: Any = None,
         volatility_shadow: Any = None,
+        path_audit: Any = None,
         loop: asyncio.AbstractEventLoop,
         host: str = "0.0.0.0",
         port: int = 8080,
@@ -76,6 +77,7 @@ class DashboardServer:
             (ROOT / "config" / "radar_symbols.json").read_bytes())["symbols"]] if journal else []
         self.push_devices = push_devices
         self.volatility_shadow = volatility_shadow
+        self.path_audit = path_audit
         self.loop = loop
         self.host = host
         self.port = int(port)
@@ -418,7 +420,12 @@ def _make_handler(ctx: DashboardServer) -> type[BaseHTTPRequestHandler]:
                     if len(symbols) > 1 or (symbols and symbols[0] not in ctx.feed_symbols):
                         raise ValueError
                     symbol = symbols[0] if symbols else None
-                    if view == "shadow":
+                    if view == "paths":
+                        if not ctx.path_audit:
+                            self._send_json(503, {"error": "Spikes y trayectos no está activo en esta medición."})
+                            return
+                        page = ctx.path_audit.page(account, before, symbol=symbol)
+                    elif view == "shadow":
                         if not ctx.volatility_shadow:
                             self._send_json(503, {"error": "Volatility v2 no está activo en esta medición."})
                             return

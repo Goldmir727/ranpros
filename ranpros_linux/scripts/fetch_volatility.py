@@ -15,11 +15,11 @@ from modules.deriv_signal_mapper import VOLATILITY
 from modules.causal_signal_engine import candles_from_deriv
 
 
-async def download(folder, start, end):
+async def download(folder, start, end, codes=None, *, interval=.2):
     folder.mkdir(parents=True, exist_ok=True)
     client = DerivConnector()
     try:
-        for symbol in VOLATILITY.values():
+        for symbol in codes or VOLATILITY.values():
             path = folder / f"{symbol}.npy"
             if path.exists():
                 rows = np.load(path, allow_pickle=False)
@@ -29,19 +29,20 @@ async def download(folder, start, end):
             parts = []
             for left in range(start, end, 1900*60):
                 right = min(left + 1900*60, end)
-                for attempt in range(4):
+                for attempt in range(6):
+                    sent = time.monotonic()
                     if not client.is_connected:
                         await client.connect()
-                    raw = await client.get_candles(symbol, left, right-1, 60)
+                    raw = await client.get_candles(symbol, left, right-1, 60) if client.is_connected else None
                     bars = [c for c in candles_from_deriv(raw, now=right)
                             if c["time"] >= left and c["time"] % 60 == 0]
                     if bars and len(bars) >= .98 * ((right-left)//60):
                         break
-                    await asyncio.sleep(1+attempt)
+                    await asyncio.sleep(min(60, 3**attempt))
                 else:
                     raise RuntimeError(f"Bloque incompleto {symbol} {left}–{right}: {len(bars)} velas")
                 parts.extend([[c[k] for k in ("time", "open", "high", "low", "close")] for c in bars])
-                await asyncio.sleep(0.2)
+                await asyncio.sleep(max(0, interval-(time.monotonic()-sent)))
             data = np.asarray(parts, dtype="<f8")
             np.save(path.with_suffix(".tmp.npy"), data, allow_pickle=False)
             path.with_suffix(".tmp.npy").replace(path)

@@ -59,6 +59,8 @@ from modules.compatibility_audit import CompatibilityAudit  # noqa: E402
 from modules.direction_audit import DirectionAudit  # noqa: E402
 from modules.volatility_model import VolatilityModel  # noqa: E402
 from modules.volatility_shadow import VolatilityShadow  # noqa: E402
+from modules.path_model import PathModel  # noqa: E402
+from modules.path_audit import PathAudit  # noqa: E402
 from modules.avisador import Journal  # noqa: E402
 from modules.avisador_push import FcmWorker  # noqa: E402
 
@@ -243,6 +245,7 @@ async def scan_once(
     compatibility_audit: CompatibilityAudit | None = None,
     direction_audit: DirectionAudit | None = None,
     volatility_shadow: VolatilityShadow | None = None,
+    path_audit: PathAudit | None = None,
 ) -> dict[str, Any]:
     """Escanea los símbolos una vez (vela M1 cerrada) y devuelve un resumen."""
     live = now is None
@@ -282,6 +285,11 @@ async def scan_once(
             if last_bar_by_symbol.get(symbol) == last_bar:
                 continue  # ya evaluada esta vela
 
+            if path_audit and compatibility_audit and connector.environment == "demo" and connector.account_id:
+                try:
+                    path_audit.observe(connector.account_id, symbol, candles, time.time() if live else now)
+                except Exception as exc:
+                    logger.warning("Trayectos sin evaluación para %s: %s", symbol, type(exc).__name__)
             comparison = None
             if volatility and volatility_shadow is not None:
                 try:
@@ -507,6 +515,11 @@ async def scan_once(
         except Exception as exc:  # noqa: BLE001
             logger.exception("Error evaluando %s: %s", symbol, exc)
 
+    if path_audit and compatibility_audit and (not live or time.time() % 60 < 52):
+        try:
+            await path_audit.verify_ticks(connector, time.time() if live else now)
+        except Exception as exc:
+            logger.warning("Verificación de spikes pendiente: %s", type(exc).__name__)
     if not connector.is_connected:
         reasons["connection_lost"] = 1
     reason_text = ", ".join(f"{k}={v}" for k, v in sorted(reasons.items())) or "ninguno"
@@ -584,6 +597,14 @@ async def main() -> None:
     demo_audit = bool(compatibility_audit and token and environment == "demo")
     symbols = _load_symbols(mapper, demo_audit=demo_audit)
     direction_audit = DirectionAudit(compatibility_audit.path) if demo_audit else None
+    path_audit = None
+    if demo_audit and _env_bool("PATHS_SHADOW", True):
+        try:
+            paths_model = PathModel.load(ROOT/"config"/"paths_v1")
+            path_audit = PathAudit(compatibility_audit.path, paths_model)
+            logger.info("Spikes y trayectos: solo simulación, sha=%s", paths_model.sha[:12])
+        except Exception as exc:
+            logger.error("Simulación de trayectos desactivada: %s", type(exc).__name__)
     volatility_shadow = None
     if demo_audit and any(e["symbol"] in VOLATILITY for e in symbols) and _env_bool("VOLATILITY_V2_SHADOW", True):
         try:
@@ -715,6 +736,7 @@ async def main() -> None:
             except Exception as exc:
                 logger.error("Avisador: Firebase no disponible (%s)", type(exc).__name__)
         dashboard = DashboardServer(
+            path_audit=path_audit,
             volatility_shadow=volatility_shadow,
             journal=journal,
             push_devices=push_worker.devices if push_worker else None,
@@ -802,6 +824,7 @@ async def main() -> None:
                     compatibility_audit=compatibility_audit,
                     direction_audit=direction_audit,
                     volatility_shadow=volatility_shadow,
+                    path_audit=path_audit,
                 )
                 state.record_scan(
                     result=result,

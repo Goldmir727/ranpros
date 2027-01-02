@@ -59,6 +59,39 @@ class FilterApi extends Api {
 }
 
 void main() {
+  testWidgets('trayectos en ambos sentidos y spike por ticks, sin órdenes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: PathCard({
+              'symbol': 'Crash 500 Index',
+              'time': 1700000000,
+              'start': 1700000060,
+              'up': false,
+              'risk': 1,
+              'scores': [.72, .52, .3, .22],
+              'spike': [.1, .45],
+              'base': [.11, .43],
+              'spike_actual': [0, 1],
+              'actual': [1, 0, -1, 0],
+              'buy': 'long',
+              'sell': 'uncertain',
+            }),
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('Spike bajista'), findsOneWidget);
+    expect(find.textContaining('minutos 2–5'), findsOneWidget);
+    expect(find.textContaining('Compra · Largo'), findsOneWidget);
+    expect(find.textContaining('Venta · Indefinido'), findsOneWidget);
+    expect(find.textContaining('Ambiguo'), findsOneWidget);
+    expect(find.byType(OutlinedButton), findsNothing);
+  });
+
   testWidgets('filtra por índice, conserva el filtro y reinicia la página', (
     tester,
   ) async {

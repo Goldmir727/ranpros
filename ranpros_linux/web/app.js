@@ -279,6 +279,37 @@
     return row;
   }
 
+  function pathRow(r) {
+    const row = el("article", "av-row path-row");
+    const title = el("div");
+    title.append(el("strong", "", r.symbol), el("small", "", `Cierre ${fmtDateTime(r.time)}`),
+      el("div", "", `Inicio ${fmtTime(r.start)}`), el("small", "", `1 R = ${fmtNumber(r.risk, 5)} puntos`));
+    row.append(title);
+    const profiles = {long:"Largo", short:"Corto", uncertain:"Indefinido"};
+    const outcome = v => v === 1 ? "Sí" : v === 0 ? "No" : "Ambiguo";
+    for (const [side, offset, label] of [["buy", 0, "Compra"], ["sell", 2, "Venta"]]) {
+      const block = el("div");
+      const results = r.actual === "gap" ? "Sin datos" : !r.actual ? "Pendiente"
+        : `${outcome(r.actual[offset])} / ${outcome(r.actual[offset+1])}`;
+      block.append(el("strong", "", `${label} · ${profiles[r[side]]}`),
+        el("div", "", `1,5 R en 5 min · ${fmtProb(r.scores[offset])}`),
+        el("div", "", `3 R en 30 min · ${fmtProb(r.scores[offset+1])}`),
+        el("small", "", `Alcanzado: ${results}`));
+      row.append(block);
+    }
+    if (r.spike) {
+      const spike = el("div");
+      const observed = !r.spike_actual ? "Pendiente" : r.spike_actual[0] < 0 ? "Sin ticks completos"
+        : r.spike_actual[0] ? "Sí, primer minuto" : r.spike_actual[1] ? "Sí, minutos 2–5" : "No";
+      spike.append(el("strong", "av-caution", `Spike ${r.up ? "alcista" : "bajista"}`),
+        el("div", "", `1 min ${fmtProb(r.spike[0])} · 5 min ${fmtProb(r.spike[1])}`),
+        el("small", "", `Base histórica: ${fmtProb(r.base[0])} / ${fmtProb(r.base[1])}`),
+        el("small", "", `Observado: ${observed}`));
+      row.append(spike);
+    }
+    return row;
+  }
+
   function alertRow(r) {
     const row = el("article", "av-row");
     const title = el("div");
@@ -337,11 +368,14 @@
       $("av-prev").disabled = pages.length < 2;
       $("av-next").disabled = !nextPage;
       const simulation = $("av-filter").value === "shadow";
+      const paths = $("av-filter").value === "paths";
       $("av-status").textContent = (data.connected ? "" : "Deriv desconectado. ") +
-        (!data.items.length ? "Sin registros en esta vista." : simulation
+        (!data.items.length ? "Sin registros en esta vista." : paths
+          ? "Simulación experimental · Alcance antes del SL. Largo: ≥50 % de llegar a 3 R; corto: solo 1,5 R supera o iguala el 50 %. Spikes solo en Boom/Crash. Sin órdenes."
+          : simulation
           ? "Simulación v2 sin validar · TP antes del SL para cada lado. «Ninguna» estima que ambos fallan. Sin órdenes ni alertas."
           : "Hora local · Compatibilidad al observar la señal. Comprueba los límites actuales en Deriv.");
-      $("av-list").replaceChildren(...data.items.map(simulation ? shadowRow : alertRow));
+      $("av-list").replaceChildren(...data.items.map(paths ? pathRow : simulation ? shadowRow : alertRow));
     } catch (err) {
       if (id !== generation) return;
       lastPage = "";

@@ -22,6 +22,102 @@ Importante: en la API v1 los índices Boom/Crash solo ofrecen `ACCU`, `MULTUP`
 y `MULTDOWN` (no CALL/PUT binario); por eso el mapper traduce BUY→`MULTUP` y
 SELL→`MULTDOWN` con multiplicador (sin duración).
 
+### Spikes y trayectos · simulación experimental
+
+**Resultados de `paths_m1_v1_20261216`**. En la prueba a cinco minutos,
+Crash 500 fue el único índice que mejoró el error de la frecuencia fija.
+La mejora no se repitió en la validación a cinco minutos. Hubo salto en
+37 de 55 ventanas marcadas, de 193 ventanas con salto en total. No se ha
+demostrado anticipación consistente de spikes. La medición de recorridos
+mejoró el error de referencia en los 16 objetivos de Boom/Crash, pero el
+perfil largo se concentró en compras de Crash y ventas de Boom. En Volatility
+solo uno de los 52 objetivos mejoró la referencia y no se asignó ningún
+perfil largo. Los porcentajes se muestran para investigación.
+
+En **Avisador → Spikes y trayectos** se compara compra y venta en cada M1
+elegible. Se puede elegir un solo índice. Se requiere Options demo autenticada,
+`COMPATIBILITY_AUDIT_ENABLED=true`, `PATHS_SHADOW=true` (predeterminado) e
+historial de 700 velas. Mantén `EXECUTE_ENABLED=false`,
+`DASHBOARD_MANUAL_EXECUTION=false` y `DASHBOARD_ALLOW_REAL=false`.
+Deja `RADAR_SYMBOLS` vacío para los 17 índices o escribe
+`BOOM500,BOOM1000,CRASH500,CRASH1000` para estudiar solo spikes. El filtro
+`VOLATILITY` excluye los cuatro índices con saltos. Comprueba tras el redeploy
+la línea `Spikes y trayectos: solo simulación` en los logs.
+
+El radar conserva los modelos y umbrales anteriores. Esta vista funciona sin
+consultar si la v1 aceptó la vela. La nueva medición no cotiza contratos, no
+escribe en el diario, no envía push y no modifica el SL ni el TP de las señales.
+Solo registra el cálculo cuando dispone de 241 M1 contiguas, la última cerrada
+hace menos de un minuto y con características válidas. Si una vela cierra a
+las 12:00, el inicio teórico es la apertura de las 12:01. Así queda un minuto
+para el escaneo. La hora mostrada es local.
+
+- **Trayecto**: 1 R es la distancia de referencia en precio, el mayor valor
+  entre la mecha de riesgo de la vela y 0,5 ATR. Se usan la misma apertura y R
+  para compra y venta. Por dirección se estiman dos probabilidades de llegar
+  antes del SL: 1,5 R en hasta 5 minutos y 3 R en hasta 30 minutos. «Largo»
+  significa que la segunda estimación alcanza el 50 % y «Corto» que solo la
+  primera lo alcanza. En los demás casos aparece «Indefinido». El perfil
+  describe la distancia que podría alcanzarse; un recorrido largo puede ser
+  rápido. No indica un tiempo óptimo de salida. El 50 % es descriptivo.
+- **Resultado**: al completar las 30 velas desde el inicio se indica por
+  separado si cada objetivo se alcanzó sin tocar el stop antes. Si al abrir
+  ya se superó un límite, se respeta esa apertura. Un doble toque sin orden
+  discernible figura como «Ambiguo» y se cuenta como objetivo no confirmado
+  en el modelo y las métricas. Los huecos se excluyen.
+- **Spike**: solo Boom (subida) y Crash (caída), con un salto de al menos
+  0,10 puntos de precio entre dos ticks consecutivos separados por un segundo.
+  Es una definición experimental. Cada estimación corresponde a uno o cinco
+  minutos desde el inicio; la segunda incluye el primero. Las bases históricas
+  son las frecuencias del mismo índice en entrenamiento. Tras vencer la ventana
+  se comprueban los ticks históricos en lotes, hasta una consulta adicional
+  por escaneo. Sin los 301 precios necesarios se marca «Sin ticks completos».
+  Si Deriv no responde, la verificación queda pendiente para reintento.
+
+Las predicciones se guardan en `path_forecasts` en SQLite, por cuenta,
+SHA-256, índice y minuto. Las operaciones manuales tienen otros precios y
+horarios. La simulación omite costes y deslizamientos, y alcanzar un objetivo
+en M1 no prueba rentabilidad en Multipliers. Para consultar la medición del VPS:
+
+```sh
+python scripts/report_paths.py --hours 24 --symbol CRASH500
+```
+
+Omite `--symbol` para todos. `brier` es el error cuadrático de la probabilidad;
+menor es mejor. `brier_base` usa una frecuencia fija del entrenamiento.
+`pending_ticks` y `missing_ticks` no se incluyen como ausencia de spike.
+
+#### Reproducción local
+
+```sh
+python scripts/fetch_volatility.py --end 2026-12-30 --days 42
+python scripts/fetch_paths.py
+python scripts/train_paths.py --output data/paths_run
+```
+
+La segunda descarga respeta pausas entre consultas y guarda cada bloque de
+ticks; se puede reanudar. Los modelos son independientes por símbolo y usan
+las 30 características OHLC de la v1. Los ticks reales solo etiquetan y
+verifican saltos. Se muestrean dos bloques de 32 minutos al día por índice
+Boom/Crash con horarios rotativos prefijados. No se imputan ticks ausentes.
+
+Se usan 14 días para ajustar, siete para validar y siete para la prueba
+reservada de cada modelo. Boom/Crash: del 21 de octubre al 17 de noviembre
+de 2026. Volatility: del 18 de noviembre al 15 de diciembre de 2026, usando
+solo la parte de entrenamiento de v2. Los cortes se aplican por índice y
+excluyen etiquetas que crucen de fase (31 M1). El escalado y los pesos de
+las regresiones logísticas se ajustan solo con entrenamiento. El salto de
+cinco minutos combina la probabilidad del primer minuto con la de los cuatro
+siguientes condicionada a que no se haya producido antes.
+
+`config/paths_v1/evaluation.json` incluye la cobertura, los hashes, las métricas
+por fase y una submuestra sin ventanas solapadas. Para spikes, `flagged` cuenta
+las estimaciones que alcanzan el percentil 90 fijado en validación. Para
+trayectos se usa el 50 %. `precision` indica la fracción de esos casos donde
+se observó el evento, y `recall` la fracción de eventos detectados. Varias
+ventanas pueden compartir un mismo salto. Toda modificación posterior a esta
+evaluación necesita otra muestra independiente.
+
 ### Volatility v2: comprar, vender o abstenerse (simulación)
 
 **Estado de la versión `volatility_v2_2026-12-30`: no validada.** Ninguna
@@ -350,7 +446,7 @@ SQLite, sin alterar `observations` ni el informe. Cambiar a «No tomada»
 borra los datos de cierre. «Sin cerrar» filtra tomadas sin resultado.
 
 La [app Flutter](../avisador/README.md) y la web usan `GET /api/avisador`
-con `view=all|compatible|volatility|boom_crash|shadow|open|journal` y `before`
+con `view=all|compatible|volatility|boom_crash|shadow|paths|open|journal` y `before`
 opcional (cursor `next`). El selector «Todos los índices» usa el catálogo
 `symbols` de la respuesta. El parámetro opcional `symbol` filtra por nombre
 exacto antes de paginar, por ejemplo `?view=shadow&symbol=Volatility+100+Index`.
